@@ -484,9 +484,8 @@ function buildNicotineOptions() {
     button.type = "button";
     button.dataset.nicotineStrength = String(strength);
     button.classList.toggle("is-fraction", !Number.isInteger(strength));
-    button.setAttribute("aria-label", `Κάνω ${label} νικοτίνη`);
+    button.setAttribute("aria-label", `${label} νικοτίνη`);
     button.append(
-      node("span", "", "Κάνω"),
       node("strong", "nicotine-value", label),
       node("span", "", "νικοτίνη"),
     );

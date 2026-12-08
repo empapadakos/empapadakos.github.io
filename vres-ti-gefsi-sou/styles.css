@@ -588,9 +588,10 @@ dialog::backdrop { background: #0c0811c9; backdrop-filter: blur(4px); }
 .selection-list > p { color: var(--muted); margin: 10px 0; }
 
 .nicotine-back { flex-shrink: 0; }
+.nicotine-footer { justify-content: start; }
 .nicotine-content { padding: 16px 19px 19px; }
 .nicotine-progress { margin: 0 0 5px; color: var(--muted); font-size: .73rem; font-weight: 650; }
-.nicotine-product { margin: 0 0 14px; color: #decbe7; font-size: .87rem; overflow-wrap: anywhere; }
+.nicotine-product { margin: 0 0 14px; color: var(--text); font-size: 1.16rem; font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
 .nicotine-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; align-items: center; }
 .nicotine-tile {
   display: grid;

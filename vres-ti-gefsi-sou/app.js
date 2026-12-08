@@ -3,7 +3,8 @@ const elements = Object.fromEntries([
   "results-count", "catalog-grid", "catalog-state", "size-filter", "sort-filter",
   "show-unpublished", "selection-button", "selection-count", "selection-dialog",
   "selection-list", "clear-selection", "close-selection", "filter-reset",
-  "status-message", "load-more",
+  "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
+  "guide-more", "guide-reset", "guide-results", "guide-summary",
 ].map(id => [id, document.getElementById(id)]));
 
 const profileLabels = {
@@ -32,7 +33,7 @@ const artworkByProduct = {
   5878: "berry-yogurt",
 };
 
-const flavorAliases = [
+const flavorTerms = [
   ["strawberry", "φράουλα"], ["blueberry", "μύρτιλο"], ["berries", "μούρα"],
   ["forest fruits", "φρούτα του δάσους"], ["red fruits", "κόκκινα φρούτα"],
   ["watermelon", "καρπούζι"], ["melon", "πεπόνι"], ["peach", "ροδάκινο"],
@@ -47,19 +48,31 @@ const flavorAliases = [
   ["cinnamon", "κανέλα"], ["tobacco", "καπνός", "καπνικό", "καπνικά"],
   ["mint", "μέντα"], ["ice", "πάγος"], ["yoghurt", "γιαούρτι"],
   ["almond", "αμύγδαλο"], ["pistachio", "φιστίκι"], ["walnut", "καρύδι"],
-].map(group => group.map(normalize));
+];
+
+const flavorAliases = flavorTerms.map(group => group.map(normalize));
+const guideAliases = new Map(flavorTerms.flatMap(([canonical, greek, ...aliases]) => (
+  [canonical, greek, ...aliases].map(alias => [
+    normalize(alias),
+    { key: normalize(canonical), label: greek[0].toLocaleUpperCase("el-GR") + greek.slice(1) },
+  ])
+)));
 
 const categoryButtons = [...elements["category-cards"].querySelectorAll("button[data-profile]")];
+const guideButtons = [...elements["guide-profiles"].querySelectorAll("button[data-guide-profile]")];
 const defaultHeading = elements["catalog-heading"].textContent;
 const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
 const greekOrder = new Intl.Collator("el-GR", { sensitivity: "base", numeric: true });
 const PAGE_SIZE = 12;
+const GUIDE_NOTE_LIMIT = 8;
 const SELECTION_KEY = "vres-ti-gefsi-sou:selection-v1";
 
 let catalog = [];
 let catalogById = new Map();
 let selectedIds = restoreSelection();
 let activeProfile = "all";
+let selectedNotes = new Map();
+let guideExpanded = false;
 let displayLimit = PAGE_SIZE;
 let loadState = "loading";
 
@@ -150,12 +163,80 @@ function updateCategories(scope) {
   }
 }
 
+function productNotes(flavors) {
+  const notes = new Map();
+  for (const flavor of flavors) {
+    const key = normalize(flavor);
+    if (!key) continue;
+    const alias = guideAliases.get(key);
+    notes.set(alias?.key ?? key, alias?.label ?? flavor);
+  }
+  return notes;
+}
+
+function guideNoteOptions(scope) {
+  const options = new Map();
+  for (const product of scope) {
+    if (!product.profiles.includes(activeProfile)) continue;
+    for (const [key, label] of product.guideNotes) {
+      const option = options.get(key) ?? { key, label, count: 0 };
+      option.count += 1;
+      options.set(key, option);
+    }
+  }
+  for (const [key, label] of selectedNotes) {
+    if (!options.has(key)) options.set(key, { key, label, count: 0 });
+  }
+  return [...options.values()].sort((a, b) => b.count - a.count || greekOrder.compare(a.label, b.label));
+}
+
+function renderGuide(scope, matchingCount) {
+  const primary = guideButtons.find(button => button.dataset.guideProfile === activeProfile);
+  for (const button of guideButtons) button.setAttribute("aria-pressed", String(button === primary));
+  elements["guide-notes-panel"].hidden = !primary;
+  elements["guide-reset"].hidden = !primary;
+  if (!primary) return;
+
+  const container = elements["guide-notes"];
+  const activeNote = container.contains(document.activeElement) ? document.activeElement.dataset.guideNote : null;
+  const options = guideNoteOptions(scope);
+  const visible = guideExpanded ? options : options.filter(({ key }, index) => (
+    index < GUIDE_NOTE_LIMIT || selectedNotes.has(key)
+  ));
+  const buttons = visible.map(({ key, label }) => {
+    const button = node("button", "guide-note", label);
+    button.type = "button";
+    button.dataset.guideNote = key;
+    button.setAttribute("aria-pressed", String(selectedNotes.has(key)));
+    return button;
+  });
+  const showMore = elements["guide-more"];
+  showMore.hidden = options.length <= GUIDE_NOTE_LIMIT;
+  showMore.setAttribute("aria-expanded", String(guideExpanded));
+  showMore.textContent = guideExpanded ? "Λιγότερες γεύσεις" : "Περισσότερες γεύσεις";
+  container.replaceChildren(...buttons);
+  if (activeNote) buttons.find(button => button.dataset.guideNote === activeNote)?.focus({ preventScroll: true });
+
+  const summary = elements["guide-summary"];
+  if (matchingCount === null) {
+    summary.textContent = loadState === "loading" ? "Ο κατάλογος φορτώνει…" : "Ο κατάλογος δεν φόρτωσε.";
+  } else if (options.length === 0) {
+    summary.textContent = `${resultLabel(matchingCount)} · Δεν υπάρχουν καταγεγραμμένες νότες για αυτό το προφίλ.`;
+  } else if (matchingCount === 0) {
+    summary.textContent = "0 προϊόντα · Δοκίμασε άλλες νότες ή φίλτρα.";
+  } else {
+    summary.textContent = resultLabel(matchingCount);
+  }
+}
+
 function matchingProducts(scope) {
   const terms = normalize(elements["search-input"].value).split(" ").filter(Boolean);
   const size = elements["size-filter"].value;
+  const notes = [...selectedNotes.keys()];
   const matching = scope.filter(product =>
     (activeProfile === "all" || product.profiles.includes(activeProfile)) &&
     (size === "" || String(product.bottleMl) === size) &&
+    notes.every(note => product.guideNotes.has(note)) &&
     terms.every(term => product.searchIndex.includes(term))
   );
   const sort = elements["sort-filter"].value;
@@ -248,6 +329,7 @@ function renderCatalog({ append = false } = {}) {
   more.hidden = true;
 
   if (loadState !== "ready") {
+    renderGuide(scope, null);
     grid.replaceChildren();
     resultCount.textContent = "";
     state.hidden = false;
@@ -262,6 +344,7 @@ function renderCatalog({ append = false } = {}) {
   }
 
   const products = matchingProducts(scope);
+  renderGuide(scope, products.length);
   resultCount.textContent = resultLabel(products.length);
   state.hidden = products.length > 0;
   state.textContent = products.length ? "" : "Δεν βρέθηκαν προϊόντα με αυτά τα φίλτρα.";
@@ -277,8 +360,19 @@ function resetPage() {
   renderCatalog();
 }
 
+function chooseProfile(profile) {
+  if (profile !== activeProfile) {
+    activeProfile = profile;
+    selectedNotes.clear();
+    guideExpanded = false;
+  }
+  resetPage();
+}
+
 function resetFilters() {
   activeProfile = "all";
+  selectedNotes.clear();
+  guideExpanded = false;
   elements["search-input"].value = "";
   elements["sort-filter"].value = "featured";
   elements["show-unpublished"].checked = false;
@@ -338,7 +432,11 @@ async function loadCatalog() {
     if (!response.ok) throw new Error(`Catalog returned ${response.status}`);
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("Catalog must be an array");
-    catalog = data.map(product => ({ ...product, searchIndex: searchIndex(product) }));
+    catalog = data.map(product => ({
+      ...product,
+      searchIndex: searchIndex(product),
+      guideNotes: productNotes(product.flavors),
+    }));
     catalogById = new Map(catalog.map(product => [product.id, product]));
     selectedIds = new Set([...selectedIds].filter(id => catalogById.has(id)));
     persistSelection();
@@ -369,9 +467,33 @@ elements["clear-search"].addEventListener("click", () => {
 
 elements["category-cards"].addEventListener("click", event => {
   const button = event.target.closest("button[data-profile]");
+  if (button) chooseProfile(button.dataset.profile);
+});
+
+elements["guide-profiles"].addEventListener("click", event => {
+  const button = event.target.closest("button[data-guide-profile]");
+  if (button) chooseProfile(button.dataset.guideProfile);
+});
+elements["guide-notes"].addEventListener("click", event => {
+  const button = event.target.closest("button[data-guide-note]");
   if (!button) return;
-  activeProfile = button.dataset.profile;
+  const key = button.dataset.guideNote;
+  if (!selectedNotes.delete(key)) selectedNotes.set(key, button.textContent);
   resetPage();
+});
+elements["guide-more"].addEventListener("click", () => {
+  guideExpanded = !guideExpanded;
+  const scope = readScope();
+  renderGuide(scope, matchingProducts(scope).length);
+});
+elements["guide-reset"].addEventListener("click", () => {
+  const primary = guideButtons.find(button => button.dataset.guideProfile === activeProfile);
+  chooseProfile("all");
+  primary?.focus({ preventScroll: true });
+});
+elements["guide-results"].addEventListener("click", event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  requestAnimationFrame(() => elements["catalog-heading"].focus({ preventScroll: true }));
 });
 
 elements["size-filter"].addEventListener("change", resetPage);

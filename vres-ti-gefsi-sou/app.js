@@ -1,4 +1,5 @@
 import { noteArtwork } from "./note-art.js";
+import { cancelCartFlight, cancelCartFlights, flyToCart } from "./cart-flight.js";
 
 const elements = Object.fromEntries([
   "search-input", "search-form", "clear-search", "category-cards", "catalog-heading",
@@ -279,10 +280,12 @@ function matchingProducts(scope) {
 
 function updateProductSelect(button, product) {
   const selected = selectedIds.has(product.id);
-  button.textContent = selected ? "Επιλέχθηκε" : "Επιλογή";
+  const label = selected ? "Στο καλάθι" : "Το θέλω";
+  const action = selected ? "Αφαίρεση από το καλάθι" : "Προσθήκη στο καλάθι";
+  button.textContent = label;
   button.classList.toggle("is-selected", selected);
   button.setAttribute("aria-pressed", String(selected));
-  button.setAttribute("aria-label", `Επιλογή προϊόντος ${product.name}`);
+  button.setAttribute("aria-label", `${label} · ${product.name}. ${action}`);
 }
 
 function productCard(product, index) {
@@ -405,6 +408,7 @@ function resetFilters({ focusSearch = true } = {}) {
 
 function updateSelectionCount() {
   elements["selection-count"].textContent = String(selectedIds.size);
+  elements["selection-button"].setAttribute("aria-label", `Καλάθι, ${resultLabel(selectedIds.size)}`);
 }
 
 function purchasableProducts() {
@@ -541,6 +545,7 @@ function showBasketNumber(number) {
   setTimeout(() => {
     pendingBaskets.clear();
     try { sessionStorage.removeItem(BASKET_REQUEST_KEY); } catch {}
+    cancelCartFlights();
     selectedIds.clear();
     updateSelection();
     resetFilters({ focusSearch: false });
@@ -686,13 +691,17 @@ elements["catalog-grid"].addEventListener("click", event => {
   const button = event.target.closest("[data-select-product]");
   if (!button) return;
   const product = catalogById.get(button.dataset.selectProduct);
-  if (selectedIds.delete(product.id)) {
-    announce(`Αφαιρέθηκε από τις επιλογές σου. ${product.name}`);
-  } else {
-    selectedIds.add(product.id);
-    announce(`Προστέθηκε στις επιλογές σου. ${product.name}`);
-  }
+  const removed = selectedIds.delete(product.id);
+  if (!removed) selectedIds.add(product.id);
   updateSelection();
+  if (removed) {
+    cancelCartFlight(product.id);
+    announce(`Αφαιρέθηκε από το καλάθι. ${product.name}`);
+  } else {
+    announce(`Προστέθηκε στο καλάθι. ${product.name}`);
+    const image = button.closest(".product-card")?.querySelector(".product-image");
+    flyToCart(product.id, image, button, elements["selection-button"]);
+  }
 });
 
 elements["selection-button"].addEventListener("click", () => {
@@ -725,6 +734,7 @@ elements["selection-list"].addEventListener("click", event => {
   const buttons = [...elements["selection-list"].querySelectorAll("[data-remove-product]")];
   const index = buttons.indexOf(remove);
   selectedIds.delete(remove.dataset.removeProduct);
+  cancelCartFlight(remove.dataset.removeProduct);
   updateSelection();
   const remaining = elements["selection-list"].querySelectorAll("[data-remove-product]");
   (remaining[index] ?? remaining[index - 1] ?? elements["close-selection"]).focus();
@@ -748,6 +758,7 @@ elements["nicotine-options"].addEventListener("click", event => {
 elements["checkout-back"].addEventListener("click", () => showNicotineChoices(checkoutProducts.length - 1));
 elements["submit-checkout"].addEventListener("click", submitCheckout);
 elements["clear-selection"].addEventListener("click", () => {
+  cancelCartFlights();
   selectedIds.clear();
   updateSelection();
   elements["close-selection"].focus();

@@ -8,8 +8,8 @@
   <title>Βρες τη γεύση σου | Vape Experts</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/hero.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=guide-4">
-  <script type="module" src="app.js?v=guide-4"></script>
+  <link rel="stylesheet" href="styles.css?v=guide-5">
+  <script type="module" src="app.js?v=guide-5"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">Μετάβαση στον κατάλογο</a>
@@ -37,7 +37,7 @@
       <div class="hero-content" id="flavor-builder">
         <div class="hero-primary">
           <div class="hero-kicker"><span></span> ΒΡΕΣ ΤΗ ΓΕΥΣΗ ΣΟΥ</div>
-          <h1 id="hero-heading">Θέλω να <br><em>έχει…</em></h1>
+          <h1 id="hero-heading">Θέλω να <br><em>είναι…</em></h1>
           <div class="guide-heading">
             <h2 id="guide-profile-heading">Βασικό προφίλ</h2>
             <button type="button" class="text-button guide-reset" id="guide-reset" hidden>Αρχή ξανά</button>
@@ -130,17 +130,35 @@
       <div id="selection-list" class="selection-list"></div>
       <div class="dialog-footer">
         <button id="clear-selection" class="secondary-button" type="button">Αφαίρεση όλων</button>
+        <button id="start-checkout" class="selection-buy" type="button" hidden>Θέλω να τα αγοράσω</button>
       </div>
     </div>
     <div id="nicotine-view" hidden>
       <div class="dialog-header">
-        <h2 id="nicotine-heading">Επιλογή νικοτίνης</h2>
+        <h2 id="nicotine-heading" tabindex="-1">Επιλογή νικοτίνης</h2>
         <button id="nicotine-back" class="secondary-button nicotine-back" type="button"><span aria-hidden="true">←</span> Πίσω</button>
       </div>
       <div class="nicotine-content">
+        <p id="nicotine-progress" class="nicotine-progress"></p>
         <p id="nicotine-product" class="nicotine-product"></p>
         <div id="nicotine-options" class="nicotine-options" role="group" aria-labelledby="nicotine-heading"></div>
       </div>
+    </div>
+    <div id="checkout-view" hidden>
+      <div class="dialog-header">
+        <h2 id="checkout-heading" tabindex="-1">Έλεγχος καλαθιού</h2>
+        <button id="checkout-back" class="secondary-button nicotine-back" type="button"><span aria-hidden="true">←</span> Πίσω</button>
+      </div>
+      <div class="checkout-content">
+        <ul id="checkout-items" class="checkout-items"></ul>
+        <p id="checkout-status" class="checkout-status" role="status" hidden></p>
+      </div>
+      <div class="dialog-footer">
+        <button id="submit-checkout" class="selection-buy" type="button" aria-describedby="checkout-status">Δημιουργία καλαθιού</button>
+      </div>
+    </div>
+    <div id="basket-view" class="basket-view" hidden>
+      <h2 id="basket-heading" tabindex="-1">Ζητήστε το καλάθι <strong id="basket-number"></strong></h2>
     </div>
   </dialog>
   <span id="status-message" class="sr-only" role="status" aria-live="polite"></span>

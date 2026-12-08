@@ -4,8 +4,10 @@ const elements = Object.fromEntries([
   "search-input", "search-form", "clear-search", "category-cards", "catalog-heading",
   "results-count", "catalog-grid", "catalog-state", "size-filter", "sort-filter",
   "show-unpublished", "selection-button", "selection-count", "selection-dialog",
-  "selection-view", "selection-list", "clear-selection", "close-selection", "filter-reset",
-  "nicotine-view", "nicotine-back", "nicotine-product", "nicotine-options",
+  "selection-view", "selection-list", "clear-selection", "close-selection", "filter-reset", "start-checkout",
+  "nicotine-view", "nicotine-heading", "nicotine-back", "nicotine-progress", "nicotine-product", "nicotine-options",
+  "checkout-view", "checkout-heading", "checkout-back", "checkout-items", "checkout-status", "submit-checkout",
+  "basket-view", "basket-heading", "basket-number",
   "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
   "guide-reset", "guide-notes-reset", "guide-results", "guide-summary",
 ].map(id => [id, document.getElementById(id)]));
@@ -68,15 +70,21 @@ const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR
 const greekOrder = new Intl.Collator("el-GR", { sensitivity: "base", numeric: true });
 const PAGE_SIZE = 12;
 const SELECTION_KEY = "vres-ti-gefsi-sou:selection-v1";
-const SALES_URL = "https://empapadakos.github.io/nea-polisi/?source=flavor&flow=nicotine";
+const BASKET_REQUEST_KEY = "vres-ti-gefsi-sou:basket-request-v1";
+const BASKET_ENDPOINT = "https://dwzbpfjvgphhtnweugfg.supabase.co/functions/v1/flavor-basket";
+const CHECKOUT_VIEWS = ["selection", "nicotine", "checkout", "basket"];
 const NICOTINE_STRENGTHS = [0, 1.5, 3, 4.5, 6, 7.5, 9, 12, 15, 18];
 const strengthLabel = new Intl.NumberFormat("el-GR", { maximumFractionDigits: 1 });
+const pendingBaskets = restorePendingBaskets();
 
 let catalog = [];
 let catalogById = new Map();
 let selectedIds = restoreSelection();
-let nicotineProductId = null;
-let nicotineNavigating = false;
+let checkoutView = "selection";
+let checkoutProducts = [];
+let checkoutStrengths = [];
+let checkoutIndex = 0;
+let checkoutSubmitting = false;
 let activeProfile = "all";
 let selectedNotes = new Map();
 let displayLimit = PAGE_SIZE;
@@ -383,7 +391,7 @@ function chooseProfile(profile) {
   resetPage();
 }
 
-function resetFilters() {
+function resetFilters({ focusSearch = true } = {}) {
   activeProfile = "all";
   selectedNotes.clear();
   elements["search-input"].value = "";
@@ -392,17 +400,26 @@ function resetFilters() {
   updateSizes();
   elements["size-filter"].value = "";
   resetPage();
-  elements["search-input"].focus();
+  if (focusSearch) elements["search-input"].focus();
 }
 
 function updateSelectionCount() {
   elements["selection-count"].textContent = String(selectedIds.size);
 }
 
+function purchasableProducts() {
+  return [...selectedIds].map(id => catalogById.get(id))
+    .filter(product => product?.published && Number.isFinite(product.price));
+}
+
 function renderSelection() {
   const list = elements["selection-list"];
   list.replaceChildren();
   elements["clear-selection"].hidden = selectedIds.size === 0;
+  const purchaseCount = purchasableProducts().length;
+  const start = elements["start-checkout"];
+  start.hidden = purchaseCount === 0;
+  start.textContent = purchaseCount === 1 ? "Θέλω να το αγοράσω" : `Θέλω να αγοράσω ${purchaseCount} προϊόντα`;
   if (selectedIds.size === 0) {
     list.append(node("p", "selection-empty", "Δεν έχεις επιλέξει προϊόντα ακόμη."));
     return;
@@ -415,7 +432,7 @@ function renderSelection() {
     const item = node("div", "selection-item");
     const details = [
       product.bottleMl === null ? null : `${product.bottleMl} ml`,
-      product.price === null ? null : money.format(product.price),
+      Number.isFinite(product.price) ? money.format(product.price) : "Χωρίς τιμή",
       product.published ? null : "Μη δημοσιευμένο",
     ].filter(Boolean);
     item.append(node("strong", "", product.name), node("span", "", details.join(" · ")));
@@ -423,42 +440,36 @@ function renderSelection() {
     remove.type = "button";
     remove.dataset.removeProduct = id;
     remove.setAttribute("aria-label", `Αφαίρεση προϊόντος ${product.name}`);
-    const actions = node("div", "selection-actions");
-    if (product.published && Number.isFinite(product.price)) {
-      const buy = node("button", "selection-buy", "Θέλω να το αγοράσω");
-      buy.type = "button";
-      buy.dataset.buyProduct = id;
-      buy.setAttribute("aria-label", `Θέλω να το αγοράσω: ${product.name}`);
-      actions.append(buy);
-    }
-    actions.append(remove);
-    row.append(item, actions);
+    row.append(item, remove);
     list.append(row);
   }
 }
 
-function showNicotineChoices(id) {
-  const product = catalogById.get(id);
-  if (!product) return;
-  nicotineProductId = id;
-  nicotineNavigating = false;
-  elements["nicotine-product"].textContent = product.name;
-  elements["selection-view"].hidden = true;
-  elements["nicotine-view"].hidden = false;
-  elements["selection-dialog"].setAttribute("aria-labelledby", "nicotine-heading");
-  elements["nicotine-back"].focus();
+function showCheckoutView(view) {
+  checkoutView = view;
+  for (const name of CHECKOUT_VIEWS) elements[`${name}-view`].hidden = name !== view;
+  elements["selection-dialog"].setAttribute("aria-labelledby", `${view}-heading`);
+}
+
+function showNicotineChoices(index) {
+  checkoutIndex = index;
+  elements["nicotine-product"].textContent = checkoutProducts[index].name;
+  elements["nicotine-progress"].hidden = checkoutProducts.length < 2;
+  elements["nicotine-progress"].textContent = `Προϊόν ${index + 1} από ${checkoutProducts.length}`;
+  for (const tile of elements["nicotine-options"].children) {
+    tile.setAttribute("aria-pressed", String(Number(tile.dataset.nicotineStrength) === checkoutStrengths[index]));
+  }
+  showCheckoutView("nicotine");
+  elements["nicotine-heading"].focus();
 }
 
 function showSelectionList() {
-  const id = nicotineProductId;
-  nicotineProductId = null;
-  elements["nicotine-view"].hidden = true;
-  elements["selection-view"].hidden = false;
-  elements["selection-dialog"].setAttribute("aria-labelledby", "selection-heading");
+  checkoutProducts = [];
+  checkoutStrengths = [];
+  showCheckoutView("selection");
   if (elements["selection-dialog"].open) {
-    const buy = [...elements["selection-list"].querySelectorAll("[data-buy-product]")]
-      .find(button => button.dataset.buyProduct === id);
-    (buy ?? elements["close-selection"]).focus();
+    const start = elements["start-checkout"];
+    (start.hidden ? elements["close-selection"] : start).focus();
   }
 }
 
@@ -478,6 +489,100 @@ function buildNicotineOptions() {
     return button;
   });
   elements["nicotine-options"].replaceChildren(...options);
+}
+
+function showCheckoutReview() {
+  const items = checkoutProducts.map((product, index) => {
+    const item = node("li", "checkout-item");
+    const strength = strengthLabel.format(checkoutStrengths[index]);
+    item.append(node("strong", "", product.name), node("span", "", `Νικοτίνη ${strength}`));
+    return item;
+  });
+  elements["checkout-items"].replaceChildren(...items);
+  setCheckoutStatus("");
+  elements["submit-checkout"].textContent = "Δημιουργία καλαθιού";
+  showCheckoutView("checkout");
+  elements["checkout-heading"].focus();
+}
+
+function setCheckoutStatus(message, failed = false) {
+  const status = elements["checkout-status"];
+  status.hidden = !message;
+  status.textContent = message;
+  status.classList.toggle("is-error", failed);
+}
+
+function restorePendingBaskets() {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(BASKET_REQUEST_KEY) ?? "[]");
+    if (Array.isArray(stored)) {
+      return new Map(stored.filter(entry => Array.isArray(entry) && typeof entry[0] === "string" &&
+        /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(entry[1])));
+    }
+  } catch {
+    // The current page can preserve the request ID when browser storage is unavailable.
+  }
+  return new Map();
+}
+
+function basketRequestId(items) {
+  const signature = JSON.stringify(items);
+  if (!pendingBaskets.has(signature)) {
+    pendingBaskets.set(signature, crypto.randomUUID());
+    try { sessionStorage.setItem(BASKET_REQUEST_KEY, JSON.stringify([...pendingBaskets])); } catch {}
+  }
+  return pendingBaskets.get(signature);
+}
+
+function showBasketNumber(number) {
+  elements["basket-number"].textContent = `#${number}`;
+  showCheckoutView("basket");
+  elements["basket-heading"].focus();
+  setTimeout(() => {
+    pendingBaskets.clear();
+    try { sessionStorage.removeItem(BASKET_REQUEST_KEY); } catch {}
+    selectedIds.clear();
+    updateSelection();
+    resetFilters({ focusSearch: false });
+    elements["selection-dialog"].close();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, 5000);
+}
+
+async function submitCheckout() {
+  if (checkoutSubmitting || checkoutView !== "checkout") return;
+  checkoutSubmitting = true;
+  const submit = elements["submit-checkout"];
+  const back = elements["checkout-back"];
+  submit.disabled = true;
+  back.disabled = true;
+  setCheckoutStatus("Δημιουργία καλαθιού…");
+  try {
+    const items = checkoutProducts.map((product, index) => ({
+      productId: product.id,
+      nicotineStrength: checkoutStrengths[index],
+    })).sort((a, b) => a.productId.localeCompare(b.productId));
+    const requestId = basketRequestId(items);
+    const response = await fetch(BASKET_ENDPOINT, {
+      method: "POST",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId, items }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`Basket request returned ${response.status}`);
+    const { number } = await response.json();
+    if (!Number.isSafeInteger(number) || number <= 0) throw new Error("Missing valid basket number");
+    showBasketNumber(number);
+  } catch {
+    setCheckoutStatus("Το καλάθι δεν επιβεβαιώθηκε. Δοκίμασε ξανά.", true);
+    submit.textContent = "Δοκίμασε ξανά";
+  } finally {
+    checkoutSubmitting = false;
+    submit.disabled = false;
+    back.disabled = false;
+    if (checkoutView === "checkout") submit.focus();
+  }
 }
 
 function updateSelection() {
@@ -598,28 +703,23 @@ elements["selection-button"].addEventListener("click", () => {
 elements["close-selection"].addEventListener("click", () => elements["selection-dialog"].close());
 elements["selection-dialog"].addEventListener("close", () => {
   showSelectionList();
-  elements["selection-button"].focus();
+  elements["selection-button"].focus({ preventScroll: true });
 });
 elements["selection-dialog"].addEventListener("cancel", event => {
-  if (nicotineProductId === null) return;
+  if (checkoutView === "selection") return;
   event.preventDefault();
-  showSelectionList();
+  if (!checkoutSubmitting && checkoutView !== "basket") showSelectionList();
 });
 elements["selection-dialog"].addEventListener("click", event => {
   const dialog = elements["selection-dialog"];
-  if (event.target !== dialog) return;
+  if (event.target !== dialog || checkoutSubmitting || checkoutView === "basket") return;
   const bounds = dialog.getBoundingClientRect();
   if (event.clientX >= bounds.left && event.clientX <= bounds.right &&
       event.clientY >= bounds.top && event.clientY <= bounds.bottom) return;
-  if (nicotineProductId === null) dialog.close();
+  if (checkoutView === "selection") dialog.close();
   else showSelectionList();
 });
 elements["selection-list"].addEventListener("click", event => {
-  const buy = event.target.closest("[data-buy-product]");
-  if (buy) {
-    showNicotineChoices(buy.dataset.buyProduct);
-    return;
-  }
   const remove = event.target.closest("[data-remove-product]");
   if (!remove) return;
   const buttons = [...elements["selection-list"].querySelectorAll("[data-remove-product]")];
@@ -630,20 +730,23 @@ elements["selection-list"].addEventListener("click", event => {
   (remaining[index] ?? remaining[index - 1] ?? elements["close-selection"]).focus();
   announce("Το προϊόν αφαιρέθηκε από τις επιλογές σου.");
 });
-elements["nicotine-back"].addEventListener("click", showSelectionList);
+elements["start-checkout"].addEventListener("click", () => {
+  checkoutProducts = purchasableProducts();
+  if (checkoutProducts.length > 0) showNicotineChoices(0);
+});
+elements["nicotine-back"].addEventListener("click", () => {
+  if (checkoutIndex > 0) showNicotineChoices(checkoutIndex - 1);
+  else showSelectionList();
+});
 elements["nicotine-options"].addEventListener("click", event => {
   const tile = event.target.closest("[data-nicotine-strength]");
-  if (!tile || nicotineProductId === null || nicotineNavigating) return;
-  const destination = new URL(SALES_URL);
-  destination.hash = new URLSearchParams({
-    flavor: nicotineProductId,
-    request: crypto.randomUUID(),
-    nicotine: tile.dataset.nicotineStrength,
-  }).toString();
-  nicotineNavigating = true;
-  window.location.assign(destination.href);
+  if (!tile || checkoutView !== "nicotine") return;
+  checkoutStrengths[checkoutIndex] = Number(tile.dataset.nicotineStrength);
+  if (checkoutIndex + 1 < checkoutProducts.length) showNicotineChoices(checkoutIndex + 1);
+  else showCheckoutReview();
 });
-window.addEventListener("pageshow", () => { nicotineNavigating = false; });
+elements["checkout-back"].addEventListener("click", () => showNicotineChoices(checkoutProducts.length - 1));
+elements["submit-checkout"].addEventListener("click", submitCheckout);
 elements["clear-selection"].addEventListener("click", () => {
   selectedIds.clear();
   updateSelection();

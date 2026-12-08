@@ -1,10 +1,12 @@
+import { noteArtwork } from "./note-art.js";
+
 const elements = Object.fromEntries([
   "search-input", "search-form", "clear-search", "category-cards", "catalog-heading",
   "results-count", "catalog-grid", "catalog-state", "size-filter", "sort-filter",
   "show-unpublished", "selection-button", "selection-count", "selection-dialog",
   "selection-list", "clear-selection", "close-selection", "filter-reset",
   "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
-  "guide-more", "guide-reset", "guide-results", "guide-summary",
+  "guide-more", "guide-reset", "guide-notes-reset", "guide-results", "guide-summary",
 ].map(id => [id, document.getElementById(id)]));
 
 const profileLabels = {
@@ -174,10 +176,9 @@ function productNotes(flavors) {
   return notes;
 }
 
-function guideNoteOptions(scope) {
+function guideNoteOptions(products) {
   const options = new Map();
-  for (const product of scope) {
-    if (!product.profiles.includes(activeProfile)) continue;
+  for (const product of products) {
     for (const [key, label] of product.guideNotes) {
       const option = options.get(key) ?? { key, label, count: 0 };
       option.count += 1;
@@ -190,40 +191,58 @@ function guideNoteOptions(scope) {
   return [...options.values()].sort((a, b) => b.count - a.count || greekOrder.compare(a.label, b.label));
 }
 
-function renderGuide(scope, matchingCount) {
+function renderGuide(products) {
   const primary = guideButtons.find(button => button.dataset.guideProfile === activeProfile);
   for (const button of guideButtons) button.setAttribute("aria-pressed", String(button === primary));
   elements["guide-notes-panel"].hidden = !primary;
   elements["guide-reset"].hidden = !primary;
+  elements["guide-notes-reset"].hidden = selectedNotes.size === 0;
   if (!primary) return;
 
   const container = elements["guide-notes"];
-  const activeNote = container.contains(document.activeElement) ? document.activeElement.dataset.guideNote : null;
-  const options = guideNoteOptions(scope);
-  const visible = guideExpanded ? options : options.filter(({ key }, index) => (
+  const activeNote = document.activeElement.dataset.guideNote;
+  const previousIndex = [...container.children].indexOf(document.activeElement);
+  const options = guideNoteOptions(products ?? []);
+  const collapsed = options.filter(({ key }, index) => (
     index < GUIDE_NOTE_LIMIT || selectedNotes.has(key)
   ));
+  const visible = guideExpanded ? options : collapsed;
   const buttons = visible.map(({ key, label }) => {
-    const button = node("button", "guide-note", label);
+    const button = node("button", "guide-note");
+    const image = node("img", "guide-note-art");
+    const artwork = noteArtwork(key) ?? `${activeProfile}.webp`;
+    image.src = new URL(`./assets/${artwork}`, import.meta.url).href;
+    image.alt = "";
+    image.decoding = "async";
+    image.loading = "lazy";
     button.type = "button";
     button.dataset.guideNote = key;
     button.setAttribute("aria-pressed", String(selectedNotes.has(key)));
+    button.append(image, node("span", "guide-note-label", label));
     return button;
   });
   const showMore = elements["guide-more"];
-  showMore.hidden = options.length <= GUIDE_NOTE_LIMIT;
+  showMore.hidden = options.length === collapsed.length;
   showMore.setAttribute("aria-expanded", String(guideExpanded));
   showMore.textContent = guideExpanded ? "Λιγότερες γεύσεις" : "Περισσότερες γεύσεις";
   container.replaceChildren(...buttons);
-  if (activeNote) buttons.find(button => button.dataset.guideNote === activeNote)?.focus({ preventScroll: true });
+  if (previousIndex >= 0) {
+    const focusTarget = buttons.find(button => button.dataset.guideNote === activeNote)
+      ?? buttons[Math.min(previousIndex, buttons.length - 1)]
+      ?? primary;
+    focusTarget.focus({ preventScroll: true });
+  }
 
   const summary = elements["guide-summary"];
-  if (matchingCount === null) {
+  const matchingCount = products?.length;
+  if (matchingCount === undefined) {
     summary.textContent = loadState === "loading" ? "Ο κατάλογος φορτώνει…" : "Ο κατάλογος δεν φόρτωσε.";
-  } else if (options.length === 0) {
-    summary.textContent = `${resultLabel(matchingCount)} · Δεν υπάρχουν καταγεγραμμένες νότες για αυτό το προφίλ.`;
   } else if (matchingCount === 0) {
     summary.textContent = "0 προϊόντα · Δοκίμασε άλλες νότες ή φίλτρα.";
+  } else if (options.length === 0) {
+    summary.textContent = `${resultLabel(matchingCount)} · Δεν υπάρχουν καταγεγραμμένες νότες για αυτό το προφίλ.`;
+  } else if (options.every(({ key }) => selectedNotes.has(key))) {
+    summary.textContent = `${resultLabel(matchingCount)} · Δεν υπάρχουν άλλες συμβατές νότες.`;
   } else {
     summary.textContent = resultLabel(matchingCount);
   }
@@ -329,7 +348,7 @@ function renderCatalog({ append = false } = {}) {
   more.hidden = true;
 
   if (loadState !== "ready") {
-    renderGuide(scope, null);
+    renderGuide(null);
     grid.replaceChildren();
     resultCount.textContent = "";
     state.hidden = false;
@@ -344,7 +363,7 @@ function renderCatalog({ append = false } = {}) {
   }
 
   const products = matchingProducts(scope);
-  renderGuide(scope, products.length);
+  renderGuide(products);
   resultCount.textContent = resultLabel(products.length);
   state.hidden = products.length > 0;
   state.textContent = products.length ? "" : "Δεν βρέθηκαν προϊόντα με αυτά τα φίλτρα.";
@@ -478,13 +497,20 @@ elements["guide-notes"].addEventListener("click", event => {
   const button = event.target.closest("button[data-guide-note]");
   if (!button) return;
   const key = button.dataset.guideNote;
-  if (!selectedNotes.delete(key)) selectedNotes.set(key, button.textContent);
+  if (!selectedNotes.delete(key)) selectedNotes.set(key, button.querySelector(".guide-note-label").textContent);
   resetPage();
 });
 elements["guide-more"].addEventListener("click", () => {
   guideExpanded = !guideExpanded;
-  const scope = readScope();
-  renderGuide(scope, matchingProducts(scope).length);
+  renderGuide(matchingProducts(readScope()));
+});
+elements["guide-notes-reset"].addEventListener("click", () => {
+  selectedNotes.clear();
+  guideExpanded = false;
+  resetPage();
+  const focusTarget = elements["guide-notes"].querySelector(".guide-note")
+    ?? guideButtons.find(button => button.dataset.guideProfile === activeProfile);
+  focusTarget?.focus({ preventScroll: true });
 });
 elements["guide-reset"].addEventListener("click", () => {
   const primary = guideButtons.find(button => button.dataset.guideProfile === activeProfile);

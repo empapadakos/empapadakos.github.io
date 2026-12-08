@@ -8,8 +8,8 @@
   <title>Βρες τη γεύση σου | Vape Experts</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/hero.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=guide-1">
-  <script type="module" src="app.js?v=guide-1"></script>
+  <link rel="stylesheet" href="styles.css?v=guide-2">
+  <script type="module" src="app.js?v=guide-2"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">Μετάβαση στον κατάλογο</a>
@@ -50,7 +50,10 @@
           </div>
         </div>
         <section class="guide-notes-panel" id="guide-notes-panel" aria-labelledby="guide-notes-heading" hidden>
-          <h2 id="guide-notes-heading">Να έχει και…</h2>
+          <div class="guide-notes-heading">
+            <h2 id="guide-notes-heading">Να έχει και…</h2>
+            <button type="button" class="text-button guide-reset" id="guide-notes-reset" hidden>Επαναφορά γεύσεων</button>
+          </div>
           <p>Διάλεξε μία ή περισσότερες νότες. Τα αποτελέσματα θα τις έχουν όλες.</p>
           <div class="guide-notes" id="guide-notes" role="group" aria-labelledby="guide-notes-heading"></div>
           <button type="button" class="text-button guide-more" id="guide-more" aria-controls="guide-notes" aria-expanded="false" hidden>Περισσότερες γεύσεις</button>

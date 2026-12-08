@@ -8,8 +8,8 @@
   <title>Βρες τη γεύση σου | Vape Experts</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/hero.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=guide-3">
-  <script type="module" src="app.js?v=guide-3"></script>
+  <link rel="stylesheet" href="styles.css?v=guide-4">
+  <script type="module" src="app.js?v=guide-4"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">Μετάβαση στον κατάλογο</a>
@@ -122,13 +122,25 @@
   </footer>
 
   <dialog id="selection-dialog" aria-labelledby="selection-heading">
-    <div class="dialog-header">
-      <h2 id="selection-heading">Οι επιλογές μου</h2>
-      <button id="close-selection" class="icon-button" type="button" aria-label="Κλείσιμο" autofocus>×</button>
+    <div id="selection-view">
+      <div class="dialog-header">
+        <h2 id="selection-heading">Οι επιλογές μου</h2>
+        <button id="close-selection" class="icon-button" type="button" aria-label="Κλείσιμο" autofocus>×</button>
+      </div>
+      <div id="selection-list" class="selection-list"></div>
+      <div class="dialog-footer">
+        <button id="clear-selection" class="secondary-button" type="button">Αφαίρεση όλων</button>
+      </div>
     </div>
-    <div id="selection-list" class="selection-list"></div>
-    <div class="dialog-footer">
-      <button id="clear-selection" class="secondary-button" type="button">Αφαίρεση όλων</button>
+    <div id="nicotine-view" hidden>
+      <div class="dialog-header">
+        <h2 id="nicotine-heading">Επιλογή νικοτίνης</h2>
+        <button id="nicotine-back" class="secondary-button nicotine-back" type="button"><span aria-hidden="true">←</span> Πίσω</button>
+      </div>
+      <div class="nicotine-content">
+        <p id="nicotine-product" class="nicotine-product"></p>
+        <div id="nicotine-options" class="nicotine-options" role="group" aria-labelledby="nicotine-heading"></div>
+      </div>
     </div>
   </dialog>
   <span id="status-message" class="sr-only" role="status" aria-live="polite"></span>

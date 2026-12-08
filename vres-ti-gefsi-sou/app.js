@@ -4,7 +4,8 @@ const elements = Object.fromEntries([
   "search-input", "search-form", "clear-search", "category-cards", "catalog-heading",
   "results-count", "catalog-grid", "catalog-state", "size-filter", "sort-filter",
   "show-unpublished", "selection-button", "selection-count", "selection-dialog",
-  "selection-list", "clear-selection", "close-selection", "filter-reset",
+  "selection-view", "selection-list", "clear-selection", "close-selection", "filter-reset",
+  "nicotine-view", "nicotine-back", "nicotine-product", "nicotine-options",
   "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
   "guide-reset", "guide-notes-reset", "guide-results", "guide-summary",
 ].map(id => [id, document.getElementById(id)]));
@@ -67,11 +68,15 @@ const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR
 const greekOrder = new Intl.Collator("el-GR", { sensitivity: "base", numeric: true });
 const PAGE_SIZE = 12;
 const SELECTION_KEY = "vres-ti-gefsi-sou:selection-v1";
-const SALES_URL = "https://empapadakos.github.io/nea-polisi/?source=flavor";
+const SALES_URL = "https://empapadakos.github.io/nea-polisi/?source=flavor&flow=nicotine";
+const NICOTINE_STRENGTHS = [0, 1.5, 3, 4.5, 6, 7.5, 9, 12, 15, 18];
+const strengthLabel = new Intl.NumberFormat("el-GR", { maximumFractionDigits: 1 });
 
 let catalog = [];
 let catalogById = new Map();
 let selectedIds = restoreSelection();
+let nicotineProductId = null;
+let nicotineNavigating = false;
 let activeProfile = "all";
 let selectedNotes = new Map();
 let displayLimit = PAGE_SIZE;
@@ -432,6 +437,49 @@ function renderSelection() {
   }
 }
 
+function showNicotineChoices(id) {
+  const product = catalogById.get(id);
+  if (!product) return;
+  nicotineProductId = id;
+  nicotineNavigating = false;
+  elements["nicotine-product"].textContent = product.name;
+  elements["selection-view"].hidden = true;
+  elements["nicotine-view"].hidden = false;
+  elements["selection-dialog"].setAttribute("aria-labelledby", "nicotine-heading");
+  elements["nicotine-back"].focus();
+}
+
+function showSelectionList() {
+  const id = nicotineProductId;
+  nicotineProductId = null;
+  elements["nicotine-view"].hidden = true;
+  elements["selection-view"].hidden = false;
+  elements["selection-dialog"].setAttribute("aria-labelledby", "selection-heading");
+  if (elements["selection-dialog"].open) {
+    const buy = [...elements["selection-list"].querySelectorAll("[data-buy-product]")]
+      .find(button => button.dataset.buyProduct === id);
+    (buy ?? elements["close-selection"]).focus();
+  }
+}
+
+function buildNicotineOptions() {
+  const options = NICOTINE_STRENGTHS.map(strength => {
+    const label = strengthLabel.format(strength);
+    const button = node("button", "nicotine-tile");
+    button.type = "button";
+    button.dataset.nicotineStrength = String(strength);
+    button.classList.toggle("is-fraction", !Number.isInteger(strength));
+    button.setAttribute("aria-label", `Κάνω ${label} νικοτίνη`);
+    button.append(
+      node("span", "", "Κάνω"),
+      node("strong", "nicotine-value", label),
+      node("span", "", "νικοτίνη"),
+    );
+    return button;
+  });
+  elements["nicotine-options"].replaceChildren(...options);
+}
+
 function updateSelection() {
   persistSelection();
   updateSelectionCount();
@@ -548,23 +596,28 @@ elements["selection-button"].addEventListener("click", () => {
   elements["close-selection"].focus();
 });
 elements["close-selection"].addEventListener("click", () => elements["selection-dialog"].close());
-elements["selection-dialog"].addEventListener("close", () => elements["selection-button"].focus());
+elements["selection-dialog"].addEventListener("close", () => {
+  showSelectionList();
+  elements["selection-button"].focus();
+});
+elements["selection-dialog"].addEventListener("cancel", event => {
+  if (nicotineProductId === null) return;
+  event.preventDefault();
+  showSelectionList();
+});
 elements["selection-dialog"].addEventListener("click", event => {
   const dialog = elements["selection-dialog"];
   if (event.target !== dialog) return;
   const bounds = dialog.getBoundingClientRect();
-  if (event.clientX < bounds.left || event.clientX > bounds.right ||
-      event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  if (event.clientX >= bounds.left && event.clientX <= bounds.right &&
+      event.clientY >= bounds.top && event.clientY <= bounds.bottom) return;
+  if (nicotineProductId === null) dialog.close();
+  else showSelectionList();
 });
 elements["selection-list"].addEventListener("click", event => {
   const buy = event.target.closest("[data-buy-product]");
   if (buy) {
-    const destination = new URL(SALES_URL);
-    destination.hash = new URLSearchParams({
-      flavor: buy.dataset.buyProduct,
-      request: crypto.randomUUID(),
-    }).toString();
-    window.location.assign(destination.href);
+    showNicotineChoices(buy.dataset.buyProduct);
     return;
   }
   const remove = event.target.closest("[data-remove-product]");
@@ -577,6 +630,20 @@ elements["selection-list"].addEventListener("click", event => {
   (remaining[index] ?? remaining[index - 1] ?? elements["close-selection"]).focus();
   announce("Το προϊόν αφαιρέθηκε από τις επιλογές σου.");
 });
+elements["nicotine-back"].addEventListener("click", showSelectionList);
+elements["nicotine-options"].addEventListener("click", event => {
+  const tile = event.target.closest("[data-nicotine-strength]");
+  if (!tile || nicotineProductId === null || nicotineNavigating) return;
+  const destination = new URL(SALES_URL);
+  destination.hash = new URLSearchParams({
+    flavor: nicotineProductId,
+    request: crypto.randomUUID(),
+    nicotine: tile.dataset.nicotineStrength,
+  }).toString();
+  nicotineNavigating = true;
+  window.location.assign(destination.href);
+});
+window.addEventListener("pageshow", () => { nicotineNavigating = false; });
 elements["clear-selection"].addEventListener("click", () => {
   selectedIds.clear();
   updateSelection();
@@ -585,4 +652,5 @@ elements["clear-selection"].addEventListener("click", () => {
 });
 
 updateSelectionCount();
+buildNicotineOptions();
 loadCatalog();

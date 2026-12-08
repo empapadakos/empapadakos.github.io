@@ -508,6 +508,30 @@ dialog::backdrop { background: #0c0811c9; backdrop-filter: blur(4px); }
 .selection-remove { flex-shrink: 0; min-height: 36px; padding: 6px 10px; border: 1px solid #604772; border-radius: 8px; background: #2b2037; color: #e8cfff; font-size: .76rem; }
 .selection-list > p { color: var(--muted); margin: 10px 0; }
 
+.nicotine-back { flex-shrink: 0; }
+.nicotine-content { padding: 16px 19px 19px; }
+.nicotine-product { margin: 0 0 14px; color: #decbe7; font-size: .87rem; overflow-wrap: anywhere; }
+.nicotine-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; align-items: center; }
+.nicotine-tile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 88px;
+  align-content: center;
+  padding: 7px 4px;
+  border: 1px solid #80619a;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #453152, #2e213b);
+  color: #f1e4fa;
+  font-size: .74rem;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.nicotine-value { color: #edd2ff; font-size: 1.85rem; font-weight: 800; line-height: 1; }
+.nicotine-tile.is-fraction { min-height: 80px; background: #281e33; border-color: #675375; color: #d8c6e4; }
+.nicotine-tile.is-fraction .nicotine-value { color: #d9bce9; font-size: 1.62rem; }
+.nicotine-tile:hover, .nicotine-tile:focus-visible { background: #513763; border-color: #d8b8ec; }
+
 @media (max-width: 470px) {
   .selection-row { align-items: start; flex-direction: column; }
   .selection-actions { max-width: none; width: 100%; }

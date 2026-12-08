@@ -6,7 +6,7 @@ const elements = Object.fromEntries([
   "show-unpublished", "selection-button", "selection-count", "selection-dialog",
   "selection-list", "clear-selection", "close-selection", "filter-reset",
   "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
-  "guide-more", "guide-reset", "guide-notes-reset", "guide-results", "guide-summary",
+  "guide-reset", "guide-notes-reset", "guide-results", "guide-summary",
 ].map(id => [id, document.getElementById(id)]));
 
 const profileLabels = {
@@ -66,15 +66,14 @@ const defaultHeading = elements["catalog-heading"].textContent;
 const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
 const greekOrder = new Intl.Collator("el-GR", { sensitivity: "base", numeric: true });
 const PAGE_SIZE = 12;
-const GUIDE_NOTE_LIMIT = 8;
 const SELECTION_KEY = "vres-ti-gefsi-sou:selection-v1";
+const SALES_URL = "https://empapadakos.github.io/nea-polisi/?source=flavor";
 
 let catalog = [];
 let catalogById = new Map();
 let selectedIds = restoreSelection();
 let activeProfile = "all";
 let selectedNotes = new Map();
-let guideExpanded = false;
 let displayLimit = PAGE_SIZE;
 let loadState = "loading";
 
@@ -203,11 +202,7 @@ function renderGuide(products) {
   const activeNote = document.activeElement.dataset.guideNote;
   const previousIndex = [...container.children].indexOf(document.activeElement);
   const options = guideNoteOptions(products ?? []);
-  const collapsed = options.filter(({ key }, index) => (
-    index < GUIDE_NOTE_LIMIT || selectedNotes.has(key)
-  ));
-  const visible = guideExpanded ? options : collapsed;
-  const buttons = visible.map(({ key, label }) => {
+  const buttons = options.map(({ key, label }) => {
     const button = node("button", "guide-note");
     const image = node("img", "guide-note-art");
     const artwork = noteArtwork(key) ?? `${activeProfile}.webp`;
@@ -221,16 +216,12 @@ function renderGuide(products) {
     button.append(image, node("span", "guide-note-label", label));
     return button;
   });
-  const showMore = elements["guide-more"];
-  showMore.hidden = options.length === collapsed.length;
-  showMore.setAttribute("aria-expanded", String(guideExpanded));
-  showMore.textContent = guideExpanded ? "Λιγότερες γεύσεις" : "Περισσότερες γεύσεις";
   container.replaceChildren(...buttons);
   if (previousIndex >= 0) {
     const focusTarget = buttons.find(button => button.dataset.guideNote === activeNote)
       ?? buttons[Math.min(previousIndex, buttons.length - 1)]
       ?? primary;
-    focusTarget.focus({ preventScroll: true });
+    focusTarget.focus();
   }
 
   const summary = elements["guide-summary"];
@@ -383,7 +374,6 @@ function chooseProfile(profile) {
   if (profile !== activeProfile) {
     activeProfile = profile;
     selectedNotes.clear();
-    guideExpanded = false;
   }
   resetPage();
 }
@@ -391,7 +381,6 @@ function chooseProfile(profile) {
 function resetFilters() {
   activeProfile = "all";
   selectedNotes.clear();
-  guideExpanded = false;
   elements["search-input"].value = "";
   elements["sort-filter"].value = "featured";
   elements["show-unpublished"].checked = false;
@@ -429,7 +418,16 @@ function renderSelection() {
     remove.type = "button";
     remove.dataset.removeProduct = id;
     remove.setAttribute("aria-label", `Αφαίρεση προϊόντος ${product.name}`);
-    row.append(item, remove);
+    const actions = node("div", "selection-actions");
+    if (product.published && Number.isFinite(product.price)) {
+      const buy = node("button", "selection-buy", "Θέλω να το αγοράσω");
+      buy.type = "button";
+      buy.dataset.buyProduct = id;
+      buy.setAttribute("aria-label", `Θέλω να το αγοράσω: ${product.name}`);
+      actions.append(buy);
+    }
+    actions.append(remove);
+    row.append(item, actions);
     list.append(row);
   }
 }
@@ -500,13 +498,8 @@ elements["guide-notes"].addEventListener("click", event => {
   if (!selectedNotes.delete(key)) selectedNotes.set(key, button.querySelector(".guide-note-label").textContent);
   resetPage();
 });
-elements["guide-more"].addEventListener("click", () => {
-  guideExpanded = !guideExpanded;
-  renderGuide(matchingProducts(readScope()));
-});
 elements["guide-notes-reset"].addEventListener("click", () => {
   selectedNotes.clear();
-  guideExpanded = false;
   resetPage();
   const focusTarget = elements["guide-notes"].querySelector(".guide-note")
     ?? guideButtons.find(button => button.dataset.guideProfile === activeProfile);
@@ -564,6 +557,16 @@ elements["selection-dialog"].addEventListener("click", event => {
       event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
 });
 elements["selection-list"].addEventListener("click", event => {
+  const buy = event.target.closest("[data-buy-product]");
+  if (buy) {
+    const destination = new URL(SALES_URL);
+    destination.hash = new URLSearchParams({
+      flavor: buy.dataset.buyProduct,
+      request: crypto.randomUUID(),
+    }).toString();
+    window.location.assign(destination.href);
+    return;
+  }
   const remove = event.target.closest("[data-remove-product]");
   if (!remove) return;
   const buttons = [...elements["selection-list"].querySelectorAll("[data-remove-product]")];

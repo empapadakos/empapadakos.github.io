@@ -1,0 +1,1063 @@
+[
+  {
+    "id": "4225",
+    "sku": "4225",
+    "name": "Strawberry Ice Cream 24/120ML Dessert Series by VnV Liquids",
+    "bottleMl": 120,
+    "flavors": [
+      "Vanilla",
+      "Ice cream",
+      "Syrup",
+      "Strawberry"
+    ],
+    "price": 13.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "4228",
+    "sku": "4228",
+    "name": "Blueberry Donut 24/120ML Dessert Series by VnV Liquids",
+    "bottleMl": 120,
+    "flavors": [
+      "Donut",
+      "Dough",
+      "Cream",
+      "Jam",
+      "Blueberry"
+    ],
+    "price": 16.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "4229",
+    "sku": "4229",
+    "name": "Gummy Bear Strawberry 24/120ML Dessert Series by VnV Liquids",
+    "bottleMl": 120,
+    "flavors": [
+      "Jelly Beans",
+      "Strawberry"
+    ],
+    "price": 16.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "4231",
+    "sku": "4231",
+    "name": "Gummy Bear Watermelon 24/120ML Dessert Series by VnV Liquids",
+    "bottleMl": 120,
+    "flavors": [
+      "Jelly Beans",
+      "Watermelon"
+    ],
+    "price": 16.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "4582",
+    "sku": "4582",
+    "name": "Voodoo Sauce 12/60ML Signature Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Butter Caramel",
+      "Cream",
+      "Maple syrup"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "4583",
+    "sku": "4583",
+    "name": "Saltybacco 12/60ML Tobacco Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Salt",
+      "Tobacco",
+      "Caramel",
+      "Nuts (Mix)"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "5378",
+    "sku": "5378",
+    "name": "Lakasta 12/60ML Tobacco Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Tobacco",
+      "Chestnut",
+      "Praline"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "tobacco",
+      "dessert"
+    ]
+  },
+  {
+    "id": "5379",
+    "sku": "5379",
+    "name": "Lacrema 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Cream",
+      "Banana"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "5398",
+    "sku": "5398",
+    "name": "Gummy Bear Strawberry 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Jelly Beans",
+      "Strawberry"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "5584",
+    "sku": "5584",
+    "name": "Strawberry Ice Cream 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Vanilla",
+      "Ice cream",
+      "Syrup",
+      "Strawberry"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "5585",
+    "sku": "5585",
+    "name": "Blueberry Donut 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Donut",
+      "Dough",
+      "Cream",
+      "Jam",
+      "Blueberry"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "5878",
+    "sku": "5878",
+    "name": "Breakfast Blues 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Yoghurt",
+      "Cereals",
+      "Red Fruits"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "5879",
+    "sku": "5879",
+    "name": "Grape Groove 12/60ML Fruit Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Grape",
+      "Bubble gum"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "fruit",
+      "dessert"
+    ]
+  },
+  {
+    "id": "6762",
+    "sku": "6762",
+    "name": "Holy Blend 12/60ML Special Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Bourbon",
+      "RY",
+      "Sugar (General)",
+      "Tobacco",
+      "Caramel",
+      "Biscuit"
+    ],
+    "price": 13.9,
+    "published": true,
+    "profiles": [
+      "tobacco",
+      "dessert"
+    ]
+  },
+  {
+    "id": "7398",
+    "sku": "7398",
+    "name": "Sicilian Garden 12/60ML Fruit Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Grapefruit",
+      "Lime",
+      "Lemon",
+      "Meringue",
+      "Bergamot"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "fruit",
+      "dessert"
+    ]
+  },
+  {
+    "id": "7399",
+    "sku": "7399",
+    "name": "Urban Apple 12/60ML Urban Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Butter",
+      "Dough",
+      "Cinnamon",
+      "Cream",
+      "Apple",
+      "Apple pie"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "8474",
+    "sku": "8474",
+    "name": "Ruby Kat 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Wafer",
+      "Berries",
+      "Chocolate"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "8475",
+    "sku": "8475",
+    "name": "Urban Almond 12/60ML Urban Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Almond",
+      "Vanilla",
+      "Cream",
+      "Biscuit"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "8476",
+    "sku": "8476",
+    "name": "Demon Sauce 12/60ML Signature Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Custard Vanilla",
+      "Caramel",
+      "Cream"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "8980",
+    "sku": "8980",
+    "name": "Holy Brittle 12/60ML Special Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Tobacco",
+      "Caramel",
+      "Honey",
+      "Peanut"
+    ],
+    "price": 13.9,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "8981",
+    "sku": "8981",
+    "name": "Lacrema Strawberry 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Pudding",
+      "Strawberry"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "9215",
+    "sku": "9215",
+    "name": "RU Toffee 12/60ML Antouan Flem - Tobacco Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "RY",
+      "Vanilla",
+      "Butter Caramel",
+      "Cream",
+      "Ice cream"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "tobacco",
+      "dessert"
+    ]
+  },
+  {
+    "id": "9216",
+    "sku": "9216",
+    "name": "Udder Madness 12/60ML Moo - Alchemists Brew by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Milk",
+      "Cereals",
+      "Chocolate"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "9217",
+    "sku": "9217",
+    "name": "Tropical Smoothie 12/60ML Labros Hiotis - Alchemists Brew by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Pineapple",
+      "Yoghurt",
+      "Cocktail",
+      "Mango",
+      "Sanguine"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "9218",
+    "sku": "9218",
+    "name": "Jelly O-Cream 12/60ML Alx Tsitouras - Alchemists Brew by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Vanilla",
+      "Cream",
+      "Biscuit",
+      "Orange"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "9219",
+    "sku": "9219",
+    "name": "Emerald Dream 12/60ML Diliaki - Alchemists Brew by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Avocado",
+      "Cocktail",
+      "Banana"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "9875",
+    "sku": "9875",
+    "name": "Pink Velvet 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Cream",
+      "Ice cream",
+      "Strawberry"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "9876",
+    "sku": "9876",
+    "name": "Mr. Cranky 12/60ML Fruit Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Lemon",
+      "Forest fruits",
+      "Juice"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "10525",
+    "sku": "10525",
+    "name": "Trinity 12/60ML Tobacco Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "RY",
+      "Vanilla",
+      "Sugar (Brown)",
+      "Caramel"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "10526",
+    "sku": "10526",
+    "name": "Black Rose 12/60ML Special Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Tobacco",
+      "Vanilla",
+      "Kentucky Tobacco",
+      "Pipe Tobacco",
+      "Cherry"
+    ],
+    "price": 15.4,
+    "published": true,
+    "profiles": [
+      "tobacco",
+      "fruit"
+    ]
+  },
+  {
+    "id": "10527",
+    "sku": "10527",
+    "name": "Urban Bomber 12/60ML Urban Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Vanilla",
+      "Sugar (General)",
+      "Caramel",
+      "Cream",
+      "Biscuit"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "11673",
+    "sku": "11673",
+    "name": "Urban Caramel 12/60ML Urban Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Salt",
+      "Dough",
+      "Caramel"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "11674",
+    "sku": "11674",
+    "name": "Benedict 12/60ML Tobacco Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Custard Vanilla",
+      "Cream",
+      "Praline",
+      "Hazel"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "tobacco",
+      "dessert"
+    ]
+  },
+  {
+    "id": "12442",
+    "sku": "12442",
+    "name": "Snow Cone - Frostbolt 12/60ML Frost Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Pineapple",
+      "Cocktail",
+      "Malibu",
+      "Ice"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "fresh",
+      "fruit"
+    ]
+  },
+  {
+    "id": "12443",
+    "sku": "12443",
+    "name": "Snow Cone - Ice lance 12/60ML Frost Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Refreshment Drink",
+      "Mango",
+      "Ice"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "fresh",
+      "fruit"
+    ]
+  },
+  {
+    "id": "13067",
+    "sku": "13067",
+    "name": "Maestro 15/60ML Legacy Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Coffee",
+      "Banana",
+      "Peanut butter"
+    ],
+    "price": 13.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "13068",
+    "sku": "13068",
+    "name": "Goblin Sauce12/60ML Signature Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Cream",
+      "Biscuit"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "14193",
+    "sku": "14193",
+    "name": "Ruins 15/60ML Legacy Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Bourbon",
+      "Almond",
+      "Vanilla",
+      "Tobacco",
+      "Coconut",
+      "Cream"
+    ],
+    "price": 15.4,
+    "published": true,
+    "profiles": [
+      "tobacco",
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "15241",
+    "sku": "15241",
+    "name": "Nitrogen 30/120ML Short Fuse by VnV Liquids",
+    "bottleMl": 120,
+    "flavors": [
+      "Cream",
+      "Strawberry"
+    ],
+    "price": 13.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "15242",
+    "sku": "15242",
+    "name": "Detonator 30/120ML Short Fuse by VnV Liquids",
+    "bottleMl": 120,
+    "flavors": [
+      "Dough",
+      "Biscuit"
+    ],
+    "price": 13.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "15632",
+    "sku": "15632",
+    "name": "Amboyna 12/60ML Craven Customade by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Biscuit",
+      "Peanut butter"
+    ],
+    "price": 13.4,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "15633",
+    "sku": "15633",
+    "name": "Rosewood 12/60ML Craven Customade by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Bourbon",
+      "Vanilla",
+      "Cream",
+      "Pudding",
+      "Syrup"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "15634",
+    "sku": "15634",
+    "name": "Redwood 12/60ML Craven Customade by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Vanilla",
+      "Caramel",
+      "Macadamia",
+      "Ice cream",
+      "Syrup"
+    ],
+    "price": 13.4,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "15997",
+    "sku": "15997",
+    "name": "Lacrema Melon 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Cream",
+      "Melon",
+      "Pudding"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "15998",
+    "sku": "15998",
+    "name": "Tobachio 12/60ML Tobacco Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "RY",
+      "Caramel",
+      "Pistachio"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "15999",
+    "sku": "15999",
+    "name": "Guantana 12/60ML Tobacco Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Tobacco",
+      "Walnut"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "16346",
+    "sku": "16326",
+    "name": "Snow Cone - Arctic Coast 12/60ML Frost Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Φράουλα",
+      "Καρπούζι"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "fresh",
+      "fruit"
+    ]
+  },
+  {
+    "id": "16347",
+    "sku": "16325",
+    "name": "Snow Cone - Icy Veil 12/60ML Frost Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Λεμονάδα",
+      "Berries"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "fresh",
+      "fruit"
+    ]
+  },
+  {
+    "id": "16981",
+    "sku": "16981",
+    "name": "Corylus 12/60ML Tobacco Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Tobacco",
+      "Coconut"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "tobacco",
+      "fruit"
+    ]
+  },
+  {
+    "id": "16982",
+    "sku": "16982",
+    "name": "Raptor Sauce 12/60ML Signature Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Custard Vanilla",
+      "Butter",
+      "Cream"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "17375",
+    "sku": "17375",
+    "name": "Maple Wood 12/60ML Craven Customade by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Cake",
+      "Berries",
+      "Blueberry",
+      "Chocolate"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "17376",
+    "sku": "17376",
+    "name": "Cocobolo 12/60ML Craven Customade by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Cannoli",
+      "Cream",
+      "Bougatsa"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "17377",
+    "sku": "17377",
+    "name": "Black Oak 12/60ML Craven Customade by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Salt",
+      "Custard Vanilla",
+      "Pop corn"
+    ],
+    "price": 11.9,
+    "published": true,
+    "profiles": [
+      "dessert"
+    ]
+  },
+  {
+    "id": "17818",
+    "sku": "17818",
+    "name": "Dram (K&C) Icetopia 12/60 by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Mango",
+      "Peach"
+    ],
+    "price": 13.4,
+    "published": true,
+    "profiles": [
+      "fresh",
+      "fruit"
+    ]
+  },
+  {
+    "id": "17820",
+    "sku": "17820",
+    "name": "Dram (K&C) Delipear 12/60 by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Pear",
+      "Cream",
+      "Biscuit"
+    ],
+    "price": 13.4,
+    "published": true,
+    "profiles": [
+      "dessert",
+      "fruit"
+    ]
+  },
+  {
+    "id": "17821",
+    "sku": "17821",
+    "name": "Dram (K&C) Custo 12/60 by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Custard Vanilla",
+      "Tobacco"
+    ],
+    "price": 13.4,
+    "published": true,
+    "profiles": [
+      "tobacco",
+      "dessert"
+    ]
+  },
+  {
+    "id": "18893",
+    "sku": "18893",
+    "name": "Trinity - Έτοιμο Υγρό 10ml by VnV Liquids",
+    "bottleMl": 10,
+    "flavors": [
+      "RY4",
+      "Καραμέλα",
+      "Βανίλια",
+      "Καστανή ζάχαρη"
+    ],
+    "price": 6.0,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "18897",
+    "sku": "18897",
+    "name": "Saltybacco - Έτοιμο Υγρό 10ml by VnV Liquids",
+    "bottleMl": 10,
+    "flavors": [
+      "Ξηροί καρποί",
+      "Καραμέλα",
+      "Καπνός",
+      "Θαλασσινό αλάτι"
+    ],
+    "price": 6.0,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "18901",
+    "sku": "18901",
+    "name": "Kentucky 12/60ML True Orient by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Tobacco"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "18902",
+    "sku": "18902",
+    "name": "Virginia 12/60ML True Orient by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Vanilla",
+      "Tobacco"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "19718",
+    "sku": "19718",
+    "name": "Jungle Bird 12/60ML Dessert Series by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Pineapple",
+      "Ice",
+      "Sanguine"
+    ],
+    "price": 10.9,
+    "published": true,
+    "profiles": [
+      "fresh",
+      "fruit"
+    ]
+  },
+  {
+    "id": "20820",
+    "sku": "20820",
+    "name": "Burley 12/60ML True Orient by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Tobacco"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  },
+  {
+    "id": "20821",
+    "sku": "20821",
+    "name": "Western 12/60ML True Orient by VnV Liquids",
+    "bottleMl": 60,
+    "flavors": [
+      "Tobacco"
+    ],
+    "price": 12.4,
+    "published": true,
+    "profiles": [
+      "tobacco"
+    ]
+  }
+]

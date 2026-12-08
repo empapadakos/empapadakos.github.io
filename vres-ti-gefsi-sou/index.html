@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#111015">
+  <title>Βρες τη γεύση σου | Vape Experts</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/hero.webp" as="image">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#catalog">Μετάβαση στον κατάλογο</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="./" aria-label="Vape Experts · Αρχική">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.5c0 5.5 4 9.5 9.5 9.5-5.5 0-9.5 4-9.5 9.5 0-5.5-4-9.5-9.5-9.5 5.5 0 9.5-4 9.5-9.5Z" fill="currentColor"/><circle cx="19" cy="5" r="2" fill="currentColor"/></svg>
+        </span>
+        <span>VAPE<span class="brand-accent">EXPERTS</span></span>
+      </a>
+      <nav class="navigation" aria-label="Πλοήγηση">
+        <a id="browse-link" href="#catalog">Κατάλογος</a>
+      </nav>
+      <button id="selection-button" class="selection-trigger" type="button" aria-haspopup="dialog">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>
+        <span>Οι επιλογές μου</span>
+        <span id="selection-count" class="selection-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-content">
+        <div class="hero-kicker"><span></span> ΚΑΤΑΛΟΓΟΣ ΓΕΥΣΕΩΝ</div>
+        <h1 id="hero-heading">Βρες τη<br><em>γεύση σου.</em></h1>
+        <p>Διάλεξε γευστικό προφίλ ή ψάξε το άρωμα που έχεις στο μυαλό σου.</p>
+        <form class="search" id="search-form" role="search">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg>
+          <label class="sr-only" for="search-input">Αναζήτηση γεύσης, προϊόντος ή SKU</label>
+          <input id="search-input" type="search" name="q" placeholder="π.χ. φράουλα ή βανίλια" autocomplete="off">
+          <button id="clear-search" class="icon-button" type="button" aria-label="Καθαρισμός αναζήτησης" hidden>×</button>
+          <button class="search-submit" type="submit" aria-label="Προβολή αποτελεσμάτων">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section class="profiles" aria-labelledby="profile-heading">
+      <div class="section-header">
+        <h2 id="profile-heading">Γευστικά προφίλ</h2>
+      </div>
+      <div id="category-cards" class="category-cards">
+        <button class="category-card" type="button" data-profile="all" aria-pressed="true" style="--art:url('assets/all.webp'); --tint:#c4a4fd">
+          <span class="category-indicator" aria-hidden="true"></span><span class="category-label">Όλα<span data-count></span></span>
+        </button>
+        <button class="category-card" type="button" data-profile="fruit" aria-pressed="false" style="--art:url('assets/fruit.webp'); --tint:#ffa5dd">
+          <span class="category-indicator" aria-hidden="true"></span><span class="category-label">Φρούτα<span data-count></span></span>
+        </button>
+        <button class="category-card" type="button" data-profile="dessert" aria-pressed="false" style="--art:url('assets/dessert.webp'); --tint:#ffb99b">
+          <span class="category-indicator" aria-hidden="true"></span><span class="category-label">Γλυκό<span data-count></span></span>
+        </button>
+        <button class="category-card" type="button" data-profile="tobacco" aria-pressed="false" style="--art:url('assets/tobacco.webp'); --tint:#efc187">
+          <span class="category-indicator" aria-hidden="true"></span><span class="category-label">Καπνικό<span data-count></span></span>
+        </button>
+        <button class="category-card" type="button" data-profile="fresh" aria-pressed="false" style="--art:url('assets/fresh.webp'); --tint:#9ff0e5">
+          <span class="category-indicator" aria-hidden="true"></span><span class="category-label">Δροσερό<span data-count></span></span>
+        </button>
+        <button class="category-card" type="button" data-profile="other" aria-pressed="false" style="--art:url('assets/other.webp'); --tint:#c3b4e0">
+          <span class="category-indicator" aria-hidden="true"></span><span class="category-label">Λοιπά<span data-count></span></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="catalog" id="catalog" aria-labelledby="catalog-heading">
+      <div class="section-header catalog-header">
+        <div>
+          <h2 id="catalog-heading" tabindex="-1">Κατάλογος υγρών</h2>
+          <p id="results-count" aria-live="polite"></p>
+        </div>
+        <div class="catalog-controls">
+          <label class="select-control">
+            <span class="sr-only">Μέγεθος φιαλιδίου</span>
+            <select id="size-filter"><option value="">Όλες οι συσκευασίες</option></select>
+          </label>
+          <label class="select-control">
+            <span class="sr-only">Ταξινόμηση</span>
+            <select id="sort-filter">
+              <option value="featured">Σειρά καταλόγου</option>
+              <option value="price-asc">Τιμή ↑</option>
+              <option value="price-desc">Τιμή ↓</option>
+              <option value="name">Όνομα Α–Ω</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="catalog-options">
+        <input id="show-unpublished" type="checkbox" hidden disabled>
+        <button id="filter-reset" class="text-button" type="button" hidden>Καθαρισμός φίλτρων</button>
+      </div>
+      <div id="catalog-state" class="catalog-state" role="status">Φόρτωση καταλόγου…</div>
+      <div id="catalog-grid" class="catalog-grid"></div>
+      <div class="more"><button id="load-more" class="secondary-button" type="button" hidden>Περισσότερα υγρά</button></div>
+      <noscript>Ενεργοποίησε τη JavaScript για να χρησιμοποιήσεις τον κατάλογο.</noscript>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <span>Vape Experts</span>
+      <span>Δοκιμαστικός κατάλογος γεύσεων</span>
+    </div>
+  </footer>
+
+  <dialog id="selection-dialog" aria-labelledby="selection-heading">
+    <div class="dialog-header">
+      <h2 id="selection-heading">Οι επιλογές μου</h2>
+      <button id="close-selection" class="icon-button" type="button" aria-label="Κλείσιμο" autofocus>×</button>
+    </div>
+    <div id="selection-list" class="selection-list"></div>
+    <div class="dialog-footer">
+      <button id="clear-selection" class="secondary-button" type="button">Αφαίρεση όλων</button>
+    </div>
+  </dialog>
+  <span id="status-message" class="sr-only" role="status" aria-live="polite"></span>
+</body>
+</html>

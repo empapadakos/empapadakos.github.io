@@ -1,5 +1,7 @@
 import { noteArtwork } from "./note-art.js";
 import { cancelCartFlight, cancelCartFlights, flyFromCart, flyToCart } from "./cart-flight.js?v=guide-14";
+import { captureProfileTiles, flyProfileTiles, cancelProfileTileFlights } from "./profile-flight.js?v=guide-22";
+import { SWEET_FAMILIES, matchesSweetFamilies, sweetFamilyOptions, sweetNoteOptions, sweetShortlist } from "./sweet-guide.js?v=guide-22";
 
 const elements = Object.fromEntries([
   "search-input", "search-form", "search-chips", "search-suggestions", "category-cards", "catalog-heading",
@@ -11,7 +13,8 @@ const elements = Object.fromEntries([
   "basket-view", "basket-heading", "basket-number",
   "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
   "guide-reset", "guide-close", "guide-notes-heading", "guide-notes-reset", "guide-new-search", "guide-results", "guide-summary",
-  "guide-results-count", "guide-results-unit",
+  "guide-results-count", "guide-results-unit", "guide-notes-prompt", "guided-sweet", "guided-choices",
+  "guided-selected", "guided-options", "guided-recommendations", "guided-actions",
 ].map(id => [id, document.getElementById(id)]));
 
 const profileLabels = {
@@ -101,6 +104,8 @@ let checkoutSubmitting = false;
 let activeProfile = "all";
 let guideDismissed = false;
 let selectedNotes = new Map();
+let sweetFamily = null;
+let sweetView = "questions";
 const searchChips = new Map();
 let searchVocabulary = [];
 let searchSuggestions = [];
@@ -379,6 +384,90 @@ function guideNoteOptions(products) {
   return [...selected, ...available];
 }
 
+function renderSweetGuide(products) {
+  const manual = sweetView === "notes";
+  const question = elements["guided-choices"];
+  const chips = [];
+  const options = [];
+  const recommendations = [];
+  const actions = [];
+  const choose = (label, className, action, value = "") => {
+    const button = node("button", className, label);
+    button.type = "button";
+    button.dataset.sweetAction = action;
+    button.dataset.sweetValue = value;
+    return button;
+  };
+  const art = (className, filename) => {
+    const image = node("img", className);
+    image.src = new URL(`./assets/${filename}`, import.meta.url).href;
+    image.alt = "";
+    image.decoding = "async";
+    return image;
+  };
+  const tile = ({ label, description, artwork }, action, value) => {
+    const button = choose("", "guided-option", action, value);
+    const copy = node("span", "guided-option-copy");
+    copy.append(node("strong", "guided-option-title", label));
+    if (description) copy.append(node("span", "guided-option-description", description));
+    button.append(art("guided-option-art", artwork), copy);
+    return button;
+  };
+
+  if (sweetFamily) {
+    const chip = choose(`${sweetFamily.label} ×`, "guided-chip", "clear-family");
+    chip.setAttribute("aria-label", `Αφαίρεση κατεύθυνσης ${sweetFamily.label}`);
+    chips.push(chip);
+  }
+  if (!manual) {
+    for (const [key, label] of selectedNotes) {
+      const chip = choose(`${label} ×`, "guided-chip", "clear-note", key);
+      chip.setAttribute("aria-label", `Αφαίρεση νότας ${label}`);
+      chips.push(chip);
+    }
+  }
+
+  const askQuestion = sweetView === "questions" && products.length > 5 && selectedNotes.size === 0;
+  const families = askQuestion && !sweetFamily
+    ? sweetFamilyOptions(products).filter(family => family.count > 0 && family.count < products.length)
+    : [];
+  const notes = askQuestion && families.length === 0 ? sweetNoteOptions(products, selectedNotes) : [];
+  const actionClass = "guided-action guided-action-quiet";
+  if (manual) {
+    question.textContent = "Ποια νότα ψάχνεις;";
+    actions.push(choose("Πίσω στην καθοδήγηση", actionClass, "questions"));
+  } else if (products.length === 0) {
+    question.textContent = "Δεν βρήκα υγρό με αυτές τις επιλογές";
+    if (selectedNotes.size || sweetFamily) actions.push(choose("Αναίρεση τελευταίας επιλογής", actionClass, "undo"));
+  } else if (families.length || notes.length) {
+    question.textContent = families.length ? "Τι είδους γλυκό έχεις στο μυαλό σου;" : "Ποια γεύση θέλεις να έχει σίγουρα;";
+    options.push(...families.map(family => tile(family, "family", family.id)));
+    options.push(...notes.map(note => tile({ ...note, artwork: noteArtwork(note.key) ?? "dessert.webp" }, "note", note.key)));
+    actions.push(choose("Πρότεινέ μου", "guided-action guided-action-primary", "suggestions"));
+    actions.push(choose("Όλες οι νότες", actionClass, "notes"));
+  } else {
+    question.textContent = products.length === 1 ? "Βρήκα το υγρό σου!" : "Υγρά που ταιριάζουν στις επιλογές σου";
+    const selectedFamilies = sweetFamily ? new Set([sweetFamily.id]) : undefined;
+    for (const { product, reason } of sweetShortlist(products, { selectedFamilies, selectedNotes, limit: products.length <= 5 ? products.length : 3 })) {
+      const card = choose("", "guided-recommendation", "product", product.id);
+      const copy = node("span", "guided-recommendation-copy");
+      copy.append(node("strong", "guided-recommendation-title", product.name));
+      if (reason) copy.append(node("span", "guided-recommendation-detail", reason));
+      copy.append(node("span", "guided-recommendation-link", "Δες το υγρό ↓"));
+      card.append(art("guided-recommendation-art", `${artworkByProduct[product.id] ?? "dessert"}.webp`), copy);
+      recommendations.push(card);
+    }
+    if (sweetView === "suggestions" && products.length > 5) {
+      actions.push(choose("Συνέχισε την καθοδήγηση", actionClass, "questions"));
+    }
+    if (products.length > 1) actions.push(choose("Όλες οι νότες", actionClass, "notes"));
+  }
+  elements["guided-selected"].replaceChildren(...chips);
+  elements["guided-options"].replaceChildren(...options);
+  elements["guided-recommendations"].replaceChildren(...recommendations);
+  elements["guided-actions"].replaceChildren(...actions);
+}
+
 function renderGuide(products) {
   const primary = guideButtons.find(button => button.dataset.guideProfile === activeProfile);
   const isOpen = Boolean(primary) && !guideDismissed;
@@ -393,10 +482,17 @@ function renderGuide(products) {
   const profileName = primary.textContent.trim().toLocaleLowerCase("el-GR");
   elements["guide-notes-heading"].textContent = `Θα είναι ${profileName}!`;
   elements["guide-notes-reset"].hidden = selectedNotes.size === 0;
+  const guided = activeProfile === "dessert" && Array.isArray(products);
+  const showExactNotes = !guided || sweetView === "notes";
+  elements["guided-sweet"].hidden = !guided;
+  elements["guide-notes-prompt"].hidden = guided;
+  if (guided) renderSweetGuide(products);
   const container = elements["guide-notes"];
+  container.hidden = !showExactNotes;
+  container.setAttribute("aria-labelledby", guided ? "guided-choices" : "guide-notes-prompt");
   const activeNote = document.activeElement.dataset.guideNote;
   const previousIndex = [...container.children].indexOf(document.activeElement);
-  const options = guideNoteOptions(products ?? []);
+  const options = showExactNotes ? guideNoteOptions(products ?? []) : [];
   const buttons = options.map(({ key, label }) => {
     const button = node("button", "guide-note");
     const image = node("img", "guide-note-art");
@@ -435,9 +531,9 @@ function renderGuide(products) {
   }
   if (matchingCount === undefined) {
     summary.textContent = loadState === "loading" ? "Ο κατάλογος φορτώνει…" : "Ο κατάλογος δεν φόρτωσε.";
-  } else if (matchingCount === 0) {
+  } else if (matchingCount === 0 && showExactNotes) {
     summary.textContent = "Δοκίμασε άλλες νότες ή φίλτρα.";
-  } else if (options.length === 0) {
+  } else if (showExactNotes && matchingCount > 0 && options.length === 0) {
     summary.textContent = "Δεν υπάρχουν καταγεγραμμένες νότες για αυτό το προφίλ.";
   } else {
     summary.textContent = "";
@@ -500,8 +596,10 @@ function matchingProducts(scope) {
   const size = elements["size-filter"].value;
   const notes = [...selectedNotes.keys()];
   const chips = [...searchChips.values()];
+  const families = sweetFamily ? new Set([sweetFamily.id]) : null;
   const matching = scope.filter(product =>
     (activeProfile === "all" || product.profiles.includes(activeProfile)) &&
+    (!families || matchesSweetFamilies(product, families)) &&
     (size === "" || String(product.bottleMl) === size) &&
     notes.every(note => product.guideNotes.has(note)) &&
     chips.every(chip => {
@@ -669,18 +767,27 @@ function resetPage() {
 }
 
 function chooseProfile(profile) {
+  const opening = elements["guide-notes-panel"].hidden && guideButtons.some(button => button.dataset.guideProfile === profile);
+  cancelProfileTileFlights();
+  const before = opening ? captureProfileTiles(guideButtons) : null;
   if (profile !== activeProfile) {
     activeProfile = profile;
     selectedNotes.clear();
+    sweetFamily = null;
+    sweetView = "questions";
   }
   guideDismissed = false;
   resetPage();
+  if (before) flyProfileTiles(guideButtons, before, profile);
 }
 
 function resetFilters({ focusSearch = true } = {}) {
+  cancelProfileTileFlights();
   activeProfile = "all";
   guideDismissed = false;
   selectedNotes.clear();
+  sweetFamily = null;
+  sweetView = "questions";
   clearSearch();
   elements["sort-filter"].value = "featured";
   elements["show-unpublished"].checked = false;
@@ -689,6 +796,64 @@ function resetFilters({ focusSearch = true } = {}) {
   elements["size-filter"].value = "";
   resetPage();
   if (focusSearch) elements["search-input"].focus();
+}
+
+function showGuidedProduct(id) {
+  const index = matchingProducts(readScope()).findIndex(product => product.id === id);
+  if (index < 0) return;
+  if (index >= displayLimit) {
+    displayLimit = Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE;
+    renderCatalog();
+  }
+  const card = elements["catalog-grid"].querySelector(`[data-product-id="${CSS.escape(id)}"]`);
+  card?.querySelector(".product-select")?.focus({ preventScroll: true });
+  card?.scrollIntoView({ block: "center" });
+}
+
+function chooseSweetStep(button) {
+  const { sweetAction: action, sweetValue: value } = button.dataset;
+  if (action === "product") {
+    showGuidedProduct(value);
+    return;
+  }
+
+  const previousCount = elements["guide-results-count"].textContent;
+  switch (action) {
+    case "family":
+      sweetFamily = SWEET_FAMILIES.find(family => family.id === value) ?? null;
+      selectedNotes.clear();
+      sweetView = "questions";
+      break;
+    case "note":
+      selectedNotes.set(value, button.querySelector(".guided-option-title").textContent);
+      break;
+    case "clear-family":
+      sweetFamily = null;
+      selectedNotes.clear();
+      sweetView = "questions";
+      break;
+    case "clear-note":
+      selectedNotes.delete(value);
+      sweetView = "questions";
+      break;
+    case "undo":
+      if (selectedNotes.size) selectedNotes.delete([...selectedNotes.keys()].at(-1));
+      else sweetFamily = null;
+      sweetView = "questions";
+      break;
+    case "suggestions":
+    case "notes":
+    case "questions":
+      sweetView = action;
+      break;
+    default:
+      return;
+  }
+  resetPage();
+  elements["guided-choices"].focus();
+  if (typeof button.animate === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    animateGuideCount(previousCount);
+  }
 }
 
 function updateSelectionCount() {
@@ -997,9 +1162,14 @@ elements["guide-profiles"].addEventListener("click", event => {
   elements["guide-notes-heading"].focus();
 });
 elements["guide-close"].addEventListener("click", () => {
+  cancelProfileTileFlights();
   guideDismissed = true;
   renderGuide();
   guideButtons.find(button => button.dataset.guideProfile === activeProfile)?.focus();
+});
+elements["guided-sweet"].addEventListener("click", event => {
+  const button = event.target.closest("button[data-sweet-action]");
+  if (button) chooseSweetStep(button);
 });
 elements["guide-notes"].addEventListener("click", event => {
   const button = event.target.closest("button[data-guide-note]");
@@ -1022,8 +1192,10 @@ elements["guide-notes"].addEventListener("click", event => {
 });
 elements["guide-notes-reset"].addEventListener("click", () => {
   selectedNotes.clear();
+  if (sweetView !== "notes") sweetView = "questions";
   resetPage();
   const focusTarget = elements["guide-notes"].querySelector(".guide-note")
+    ?? (!elements["guided-sweet"].hidden ? elements["guided-choices"] : null)
     ?? elements["guide-notes-heading"];
   focusTarget.focus({ preventScroll: true });
 });

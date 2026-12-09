@@ -2,7 +2,7 @@ import { noteArtwork } from "./note-art.js";
 import { cancelCartFlight, cancelCartFlights, flyToCart } from "./cart-flight.js";
 
 const elements = Object.fromEntries([
-  "search-input", "search-form", "clear-search", "category-cards", "catalog-heading",
+  "search-input", "search-form", "search-chips", "search-suggestions", "clear-search", "category-cards", "catalog-heading",
   "results-count", "catalog-grid", "catalog-state", "size-filter", "sort-filter",
   "show-unpublished", "selection-button", "selection-count", "selection-dialog",
   "selection-view", "selection-list", "clear-selection", "close-selection", "filter-reset", "start-checkout",
@@ -67,9 +67,11 @@ const guideAliases = new Map(flavorTerms.flatMap(([canonical, greek, ...aliases]
 const categoryButtons = [...elements["category-cards"].querySelectorAll("button[data-profile]")];
 const guideButtons = [...elements["guide-profiles"].querySelectorAll("button[data-guide-profile]")];
 const defaultHeading = elements["catalog-heading"].textContent;
+const defaultSearchPlaceholder = elements["search-input"].placeholder;
 const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
 const greekOrder = new Intl.Collator("el-GR", { sensitivity: "base", numeric: true });
 const PAGE_SIZE = 12;
+const SEARCH_SUGGESTION_LIMIT = 8;
 const SELECTION_KEY = "vres-ti-gefsi-sou:selection-v1";
 const BASKET_REQUEST_KEY = "vres-ti-gefsi-sou:basket-request-v1";
 const BASKET_ENDPOINT = "https://dwzbpfjvgphhtnweugfg.supabase.co/functions/v1/flavor-basket";
@@ -88,6 +90,10 @@ let checkoutIndex = 0;
 let checkoutSubmitting = false;
 let activeProfile = "all";
 let selectedNotes = new Map();
+const searchChips = new Map();
+let searchVocabulary = [];
+let searchSuggestions = [];
+let activeSuggestion = -1;
 let displayLimit = PAGE_SIZE;
 let loadState = "loading";
 
@@ -119,6 +125,154 @@ function readScope() {
   return elements["show-unpublished"].checked
     ? catalog
     : catalog.filter(product => product.published);
+}
+
+function updateSearchVocabulary() {
+  const flavors = new Map();
+  const products = readScope().map(product => {
+    for (const [key, label] of product.guideNotes) {
+      if (flavors.has(key)) continue;
+      const aliases = flavorAliases.find(group => group[0] === key) ?? [];
+      flavors.set(key, {
+        id: `flavor:${key}`, type: "flavor", value: key, label, meta: "Γεύση",
+        variants: [...new Set([key, normalize(label), ...aliases])],
+      });
+    }
+    return {
+      id: `product:${product.id}`, type: "product", value: product.id,
+      label: product.name, meta: product.sku ? `SKU ${product.sku}` : "Προϊόν",
+      variants: [product.name, product.sku, product.id, `sku ${product.sku}`].map(normalize).filter(Boolean),
+    };
+  });
+  searchVocabulary = [...flavors.values(), ...products];
+}
+
+function renderSearchChips() {
+  const chips = [...searchChips.values()].map(({ id, label }) => {
+    const chip = node("span", "search-chip");
+    const remove = node("button", "search-chip-remove", "×");
+    remove.type = "button";
+    remove.dataset.removeSearchChip = id;
+    remove.setAttribute("aria-label", `Αφαίρεση όρου ${label}`);
+    chip.append(node("span", "search-chip-label", label), remove);
+    return chip;
+  });
+  elements["search-chips"].replaceChildren(...chips);
+  elements["search-input"].placeholder = chips.length ? "Πρόσθεσε γεύση" : defaultSearchPlaceholder;
+}
+
+function addSearchChip(choice) {
+  searchChips.set(choice.id, choice);
+}
+
+function textChoice(text) {
+  const value = normalize(text);
+  if (!value) return null;
+  return searchVocabulary.find(choice => choice.variants.includes(value))
+    ?? { id: `text:${value}`, type: "text", value, label: text.trim() };
+}
+
+function suggestionRank(variants, query) {
+  if (variants.includes(query)) return 0;
+  if (variants.some(value => value.startsWith(query))) return 1;
+  if (variants.some(value => value.includes(` ${query}`))) return 2;
+  if (variants.some(value => value.includes(query))) return 3;
+  return Infinity;
+}
+
+function closeSearchSuggestions() {
+  searchSuggestions = [];
+  activeSuggestion = -1;
+  elements["search-suggestions"].hidden = true;
+  elements["search-input"].setAttribute("aria-expanded", "false");
+  elements["search-input"].removeAttribute("aria-activedescendant");
+}
+
+function renderSearchSuggestions() {
+  const input = elements["search-input"];
+  const list = elements["search-suggestions"];
+  const query = normalize(input.value);
+  if (!query || document.activeElement !== input) {
+    closeSearchSuggestions();
+    return;
+  }
+  searchSuggestions = searchVocabulary
+    .filter(choice => !searchChips.has(choice.id))
+    .map(choice => ({ choice, rank: suggestionRank(choice.variants, query) }))
+    .filter(({ rank }) => Number.isFinite(rank))
+    .sort((a, b) => a.rank - b.rank ||
+      Number(a.choice.type === "product") - Number(b.choice.type === "product") ||
+      greekOrder.compare(a.choice.label, b.choice.label))
+    .slice(0, SEARCH_SUGGESTION_LIMIT)
+    .map(({ choice }) => choice);
+  if (searchSuggestions.length === 0) {
+    closeSearchSuggestions();
+    return;
+  }
+
+  activeSuggestion = -1;
+  input.removeAttribute("aria-activedescendant");
+  const options = searchSuggestions.map((choice, index) => {
+    const option = node("div", "search-suggestion");
+    option.id = `search-suggestion-${index}`;
+    option.dataset.searchSuggestion = String(index);
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.append(node("span", "search-suggestion-label", choice.label), node("small", "search-suggestion-meta", choice.meta));
+    return option;
+  });
+  list.replaceChildren(...options);
+  list.scrollTop = 0;
+  list.hidden = false;
+  input.setAttribute("aria-expanded", "true");
+}
+
+function chooseSearchSuggestion(choice) {
+  addSearchChip(choice);
+  elements["search-input"].value = "";
+  closeSearchSuggestions();
+  renderSearchChips();
+  resetPage();
+  elements["search-input"].focus();
+}
+
+function updateSearchInput() {
+  const input = elements["search-input"];
+  const complete = input.value.split(/[,;]+/u);
+  const unfinished = complete.pop();
+  if (complete.length) input.value = unfinished.trimStart();
+
+  const query = normalize(input.value);
+  if (query && /\s$/u.test(input.value) && input.selectionStart === input.value.length) {
+    const exact = searchVocabulary.some(choice => choice.variants.includes(query));
+    const canExtend = searchVocabulary.some(choice => choice.variants.some(value => value.startsWith(`${query} `)));
+    if (exact || !canExtend) {
+      complete.push(input.value);
+      input.value = "";
+    }
+  }
+  for (const term of complete) {
+    const choice = textChoice(term);
+    if (choice) addSearchChip(choice);
+  }
+  if (complete.length) renderSearchChips();
+  resetPage();
+  renderSearchSuggestions();
+}
+
+function removeSearchChip(id) {
+  if (!searchChips.delete(id)) return;
+  renderSearchChips();
+  resetPage();
+  elements["search-input"].focus();
+  renderSearchSuggestions();
+}
+
+function clearSearch() {
+  elements["search-input"].value = "";
+  searchChips.clear();
+  renderSearchChips();
+  closeSearchSuggestions();
 }
 
 function restoreSelection() {
@@ -257,10 +411,16 @@ function matchingProducts(scope) {
   const terms = normalize(elements["search-input"].value).split(" ").filter(Boolean);
   const size = elements["size-filter"].value;
   const notes = [...selectedNotes.keys()];
+  const chips = [...searchChips.values()];
   const matching = scope.filter(product =>
     (activeProfile === "all" || product.profiles.includes(activeProfile)) &&
     (size === "" || String(product.bottleMl) === size) &&
     notes.every(note => product.guideNotes.has(note)) &&
+    chips.every(chip => {
+      if (chip.type === "flavor") return product.guideNotes.has(chip.value);
+      if (chip.type === "product") return product.id === chip.value;
+      return chip.value.split(" ").every(term => product.searchIndex.includes(term));
+    }) &&
     terms.every(term => product.searchIndex.includes(term))
   );
   const sort = elements["sort-filter"].value;
@@ -326,10 +486,10 @@ function productCard(product, index) {
 }
 
 function updateFilterControls() {
-  const hasText = elements["search-input"].value.length > 0;
-  elements["clear-search"].hidden = !hasText;
+  const hasSearch = elements["search-input"].value.length > 0 || searchChips.size > 0;
+  elements["clear-search"].hidden = !hasSearch;
   elements["filter-reset"].hidden = !(
-    hasText || activeProfile !== "all" || elements["size-filter"].value !== "" ||
+    hasSearch || activeProfile !== "all" || elements["size-filter"].value !== "" ||
     elements["sort-filter"].value !== "featured" || elements["show-unpublished"].checked
   );
 }
@@ -397,10 +557,11 @@ function chooseProfile(profile) {
 function resetFilters({ focusSearch = true } = {}) {
   activeProfile = "all";
   selectedNotes.clear();
-  elements["search-input"].value = "";
+  clearSearch();
   elements["sort-filter"].value = "featured";
   elements["show-unpublished"].checked = false;
   updateSizes();
+  updateSearchVocabulary();
   elements["size-filter"].value = "";
   resetPage();
   if (focusSearch) elements["search-input"].focus();
@@ -616,25 +777,72 @@ async function loadCatalog() {
     persistSelection();
     updateSelectionCount();
     updateSizes();
+    updateSearchVocabulary();
     loadState = "ready";
   } catch (error) {
     console.error("Could not load catalog", error);
     loadState = "error";
   }
   renderCatalog();
+  renderSearchSuggestions();
   if (elements["selection-dialog"].open) renderSelection();
 }
 
 elements["search-form"].addEventListener("submit", event => {
   event.preventDefault();
+  closeSearchSuggestions();
   resetPage();
   elements["catalog-heading"].focus({ preventScroll: true });
   document.getElementById("catalog").scrollIntoView();
 });
 
-elements["search-input"].addEventListener("input", resetPage);
+elements["search-input"].addEventListener("input", event => {
+  if (!event.isComposing) updateSearchInput();
+});
+elements["search-input"].addEventListener("compositionend", updateSearchInput);
+elements["search-input"].addEventListener("focus", renderSearchSuggestions);
+elements["search-input"].addEventListener("blur", closeSearchSuggestions);
+elements["search-input"].addEventListener("keydown", event => {
+  if (event.isComposing) return;
+  if (event.key === "Escape" && searchSuggestions.length) {
+    event.preventDefault();
+    closeSearchSuggestions();
+  } else if (event.key === "Enter" && activeSuggestion >= 0) {
+    event.preventDefault();
+    chooseSearchSuggestion(searchSuggestions[activeSuggestion]);
+  } else if (event.key === "Backspace" && !event.target.value && searchChips.size) {
+    event.preventDefault();
+    removeSearchChip([...searchChips.keys()].at(-1));
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (!searchSuggestions.length) renderSearchSuggestions();
+    if (!searchSuggestions.length) return;
+    event.preventDefault();
+    const options = elements["search-suggestions"].children;
+    const direction = event.key === "ArrowDown" ? 1 : -1;
+    options[activeSuggestion]?.setAttribute("aria-selected", "false");
+    activeSuggestion = activeSuggestion < 0 && direction < 0
+      ? options.length - 1
+      : (activeSuggestion + direction + options.length) % options.length;
+    const active = options[activeSuggestion];
+    active.setAttribute("aria-selected", "true");
+    event.target.setAttribute("aria-activedescendant", active.id);
+    active.scrollIntoView({ block: "nearest" });
+  }
+});
+elements["search-suggestions"].addEventListener("pointerdown", event => {
+  if (event.target.closest("[data-search-suggestion]")) event.preventDefault();
+});
+elements["search-suggestions"].addEventListener("click", event => {
+  const option = event.target.closest("[data-search-suggestion]");
+  const choice = searchSuggestions[Number(option?.dataset.searchSuggestion)];
+  if (choice) chooseSearchSuggestion(choice);
+});
+elements["search-chips"].addEventListener("click", event => {
+  const remove = event.target.closest("[data-remove-search-chip]");
+  if (remove) removeSearchChip(remove.dataset.removeSearchChip);
+});
 elements["clear-search"].addEventListener("click", () => {
-  elements["search-input"].value = "";
+  clearSearch();
   resetPage();
   elements["search-input"].focus();
 });
@@ -676,6 +884,7 @@ elements["size-filter"].addEventListener("change", resetPage);
 elements["sort-filter"].addEventListener("change", resetPage);
 elements["show-unpublished"].addEventListener("change", () => {
   updateSizes();
+  updateSearchVocabulary();
   resetPage();
 });
 elements["filter-reset"].addEventListener("click", resetFilters);

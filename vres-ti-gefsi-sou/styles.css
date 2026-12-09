@@ -321,8 +321,8 @@ a { color: inherit; text-decoration: none; }
 }
 .guide-notes-panel:has(.guide-note.is-moving) { z-index: 1; }
 
-.guide-notes-intro { display: flex; align-items: start; gap: clamp(10px, 1.6vw, 22px); margin-bottom: 15px; }
-.guide-notes-heading { flex: 1; min-width: 0; }
+.guide-notes-intro { display: grid; grid-template-columns: minmax(max-content, 30%) minmax(0, 1fr) 168px; align-items: start; gap: clamp(10px, 1.6vw, 22px); margin-bottom: 15px; }
+.guide-notes-heading { min-width: 0; }
 .guide-notes-heading h2 { margin: 0; font-size: clamp(1.54rem, 2.85vw, 2.15rem); line-height: 1.16; font-weight: 800; letter-spacing: -.04em; }
 .guide-notes-panel h3 {
   margin: 9px 0 0;
@@ -405,11 +405,12 @@ a { color: inherit; text-decoration: none; }
   padding-top: 13px;
   border-top: 1px solid #5b456d;
 }
+.guide-footer:has(#guide-summary:empty):has(#guide-notes-reset[hidden]) { display: none; }
 #guide-summary { margin: 0; color: #e0cbed; font-size: .81rem; }
 #guide-summary:not(:empty) { margin-bottom: 8px; }
-.guide-footer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .guide-new-search {
   display: inline-flex;
+  place-self: center;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -428,8 +429,8 @@ a { color: inherit; text-decoration: none; }
 }
 .guide-new-search > [aria-hidden] { flex: 0 0 auto; color: #d7adf7; font-size: 1.04rem; }
 .guide-new-search:hover { border-color: #ba8dd9; background: #422956; }
-.guide-footer-actions .guide-reset { min-height: 44px; }
-.guide-results-stack { flex: 0 0 clamp(151px, 34%, 168px); display: grid; gap: 7px; border-radius: 13px; }
+.guide-footer .guide-reset { display: block; min-height: 44px; margin-inline-start: auto; }
+.guide-results-stack { display: grid; gap: 7px; border-radius: 13px; }
 .guide-results {
   display: grid;
   grid-template-areas: "lead" "total";
@@ -478,9 +479,15 @@ a { color: inherit; text-decoration: none; }
 .guide-results-action svg { flex: 0 0 auto; }
 .guide-results-stack:hover .guide-results-action, .guide-results-stack:focus-visible .guide-results-action { background: #f1ddff; }
 
+@container (max-width: 720px) {
+  .guide-notes-intro { grid-template-columns: minmax(0, 1fr) clamp(151px, 32%, 168px); }
+  .guide-new-search { grid-column: 1; grid-row: 2; justify-self: start; }
+  .guide-results-stack { grid-column: 2; grid-row: 1 / span 2; }
+}
+
 @container (max-width: 395px) {
-  .guide-notes-intro { flex-direction: column; }
-  .guide-results-stack { align-self: stretch; flex-basis: auto; }
+  .guide-notes-intro { grid-template-columns: minmax(0, 1fr); }
+  .guide-new-search, .guide-results-stack { grid-column: auto; grid-row: auto; }
   .guide-results {
     grid-template: "lead total" / minmax(0, 1fr) auto;
     align-items: center;

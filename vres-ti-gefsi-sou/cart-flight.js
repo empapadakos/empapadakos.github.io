@@ -114,20 +114,29 @@ export function cancelCartFlights() {
 }
 
 export function flyToCart(id, image, control, cart) {
-  if (!image?.src || !cart.animate || reducedMotion.matches) return;
+  flyCartProduct(id, image, control, cart, false);
+}
+
+export function flyFromCart(id, image, control, cart) {
+  flyCartProduct(id, image, control, cart, true);
+}
+
+function flyCartProduct(id, image, control, cart, returning) {
   cancelCartFlight(id);
+  if (!image?.src || !cart.animate || reducedMotion.matches) return;
   const viewport = document.documentElement;
   const source = image.getBoundingClientRect();
-  const target = cart.getBoundingClientRect();
-  const end = center(target);
-  if (target.width === 0 || target.height === 0 || end.x < 0 || end.x > viewport.clientWidth ||
-      end.y < 0 || end.y > viewport.clientHeight) return;
+  const cartBounds = cart.getBoundingClientRect();
+  const cartPoint = center(cartBounds);
+  if (cartBounds.width === 0 || cartBounds.height === 0 || cartPoint.x < 0 || cartPoint.x > viewport.clientWidth ||
+      cartPoint.y < 0 || cartPoint.y > viewport.clientHeight) return;
 
   const visibleTop = Math.max(source.top, 0);
   const visibleBottom = Math.min(source.bottom, viewport.clientHeight);
-  const start = visibleBottom - visibleTop >= 20
+  const productPoint = visibleBottom - visibleTop >= 20
     ? { x: center(source).x, y: (visibleTop + visibleBottom) / 2 }
     : center(control.getBoundingClientRect());
+  const [start, end] = returning ? [cartPoint, productPoint] : [productPoint, cartPoint];
   const size = clamp(source.width * .33, 54, 86);
   const path = travelPath(start, end);
 
@@ -157,9 +166,13 @@ export function flyToCart(id, image, control, cart) {
   animations.push(photoAnimation, ...splashAnimations(layer, end));
   const flight = { layer, animations };
   flights.set(id, flight);
-  photoAnimation.finished.then(() => {
-    if (flights.get(id) === flight) pulseCart(cart);
-  }, () => {});
+  if (returning) {
+    pulseCart(cart);
+  } else {
+    photoAnimation.finished.then(() => {
+      if (flights.get(id) === flight) pulseCart(cart);
+    }, () => {});
+  }
   Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
     if (flights.get(id) === flight) flights.delete(id);
     layer.remove();

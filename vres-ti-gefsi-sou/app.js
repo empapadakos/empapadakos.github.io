@@ -1,5 +1,5 @@
 import { noteArtwork } from "./note-art.js";
-import { cancelCartFlight, cancelCartFlights, flyToCart } from "./cart-flight.js";
+import { cancelCartFlight, cancelCartFlights, flyFromCart, flyToCart } from "./cart-flight.js?v=guide-14";
 
 const elements = Object.fromEntries([
   "search-input", "search-form", "search-chips", "search-suggestions", "category-cards", "catalog-heading",
@@ -74,6 +74,7 @@ const greekOrder = new Intl.Collator("el-GR", { sensitivity: "base", numeric: tr
 const PAGE_SIZE = 12;
 const SEARCH_SUGGESTION_LIMIT = 8;
 const SELECTION_KEY = "vres-ti-gefsi-sou:selection-v1";
+const REMOVAL_FEEDBACK_MS = 2000;
 const BASKET_REQUEST_KEY = "vres-ti-gefsi-sou:basket-request-v1";
 const BASKET_ENDPOINT = "https://dwzbpfjvgphhtnweugfg.supabase.co/functions/v1/flavor-basket";
 const CHECKOUT_VIEWS = ["selection", "nicotine", "checkout", "basket"];
@@ -84,6 +85,7 @@ const pendingBaskets = restorePendingBaskets();
 let catalog = [];
 let catalogById = new Map();
 let selectedIds = restoreSelection();
+const removalFeedback = new Map();
 let checkoutView = "selection";
 let checkoutProducts = [];
 let checkoutStrengths = [];
@@ -483,10 +485,12 @@ function matchingProducts(scope) {
 
 function updateProductSelect(button, product) {
   const selected = selectedIds.has(product.id);
-  const label = selected ? "Στο καλάθι" : "Το θέλω";
+  const removed = !selected && removalFeedback.has(product.id);
+  const label = removed ? "Αφαιρέθηκε" : selected ? "Στο καλάθι" : "Το θέλω";
   const action = selected ? "Αφαίρεση από το καλάθι" : "Προσθήκη στο καλάθι";
   button.textContent = label;
   button.classList.toggle("is-selected", selected);
+  button.classList.toggle("is-removed", removed);
   button.setAttribute("aria-pressed", String(selected));
   button.setAttribute("aria-label", `${label} · ${product.name}. ${action}`);
 }
@@ -953,16 +957,23 @@ elements["catalog-grid"].addEventListener("click", event => {
   if (!button) return;
   const product = catalogById.get(button.dataset.selectProduct);
   const removed = selectedIds.delete(product.id);
-  if (!removed) selectedIds.add(product.id);
-  updateSelection();
   if (removed) {
-    cancelCartFlight(product.id);
-    announce(`Αφαιρέθηκε από το καλάθι. ${product.name}`);
+    const timer = setTimeout(() => {
+      removalFeedback.delete(product.id);
+      const currentButton = elements["catalog-grid"].querySelector(`[data-select-product="${CSS.escape(product.id)}"]`);
+      if (currentButton) updateProductSelect(currentButton, product);
+    }, REMOVAL_FEEDBACK_MS);
+    removalFeedback.set(product.id, timer);
   } else {
-    announce(`Προστέθηκε στο καλάθι. ${product.name}`);
-    const image = button.closest(".product-card")?.querySelector(".product-image");
-    flyToCart(product.id, image, button, elements["selection-button"]);
+    selectedIds.add(product.id);
+    clearTimeout(removalFeedback.get(product.id));
+    removalFeedback.delete(product.id);
   }
+  updateSelection();
+  announce(`${removed ? "Αφαιρέθηκε από το καλάθι." : "Προστέθηκε στο καλάθι."} ${product.name}`);
+  const image = button.closest(".product-card")?.querySelector(".product-image");
+  const flyProduct = removed ? flyFromCart : flyToCart;
+  flyProduct(product.id, image, button, elements["selection-button"]);
 });
 
 elements["selection-button"].addEventListener("click", () => {

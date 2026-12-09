@@ -235,8 +235,10 @@ a { color: inherit; text-decoration: none; }
 .hero:has(.search-suggestions:not([hidden])) { z-index: 3; overflow: visible; }
 
 .hero::before {
-  background: url("assets/hero.webp") 71% 53% / cover no-repeat;
-  max-height: 640px;
+  inset: 0 0 auto auto;
+  width: 94%;
+  aspect-ratio: 2 / 1;
+  background: url("assets/hero.webp") center / cover no-repeat;
   mask-image: linear-gradient(#000 72%, transparent);
 }
 
@@ -713,7 +715,14 @@ dialog::backdrop { background: #0c0811c9; backdrop-filter: blur(4px); }
 
 @media (max-width: 930px) {
   .hero { min-height: 0; }
-  .hero::before { background-size: auto 490px; background-position: 70% 0; }
+  .hero::before {
+    inset: 0;
+    width: auto;
+    aspect-ratio: auto;
+    background-size: max(100%, 570px) auto;
+    background-position: 54% top;
+    mask-image: linear-gradient(#000 65px, transparent 200px);
+  }
   .hero::after { background: linear-gradient(0deg, #120e19 3%, #120e19e8 27%, #120e1970 75%, #120e1930), linear-gradient(90deg, #120e19b8, transparent); }
   .hero-content { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 17px; }
   .guide-notes-panel { grid-column: auto; grid-row: auto; }
@@ -726,7 +735,7 @@ dialog::backdrop { background: #0c0811c9; backdrop-filter: blur(4px); }
   .topbar-inner { grid-template-columns: 1fr auto; min-height: 61px; gap: 6px; }
   .navigation { display: none; }
   .hero { margin-top: 16px; border-radius: 21px; }
-  .hero::before { background-size: auto 390px; }
+  .hero::before { mask-image: linear-gradient(#000 48px, transparent 136px); }
   .hero-content { padding: 25px 20px 24px; }
   .hero h1 { font-size: clamp(2.8rem, 10.5vw, 4.4rem); }
   .guide-tile { border-radius: 10px; }

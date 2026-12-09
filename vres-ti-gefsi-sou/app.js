@@ -407,7 +407,14 @@ function renderGuide(products) {
   const matchingCount = products?.length;
   elements["guide-results"].hidden = matchingCount === undefined;
   if (matchingCount !== undefined) {
-    elements["guide-results-count"].textContent = String(matchingCount);
+    const count = elements["guide-results-count"];
+    const next = String(matchingCount);
+    if (count.textContent !== next) {
+      const digits = count.parentElement;
+      for (const animation of digits.getAnimations?.({ subtree: true }) ?? []) animation.cancel();
+      digits.querySelector(".guide-results-outgoing")?.remove();
+      count.textContent = next;
+    }
     elements["guide-results-unit"].textContent = matchingCount === 1 ? "υγρό" : "υγρά";
   }
   if (matchingCount === undefined) {
@@ -416,11 +423,31 @@ function renderGuide(products) {
     summary.textContent = "Δοκίμασε άλλες νότες ή φίλτρα.";
   } else if (options.length === 0) {
     summary.textContent = "Δεν υπάρχουν καταγεγραμμένες νότες για αυτό το προφίλ.";
-  } else if (options.every(({ key }) => selectedNotes.has(key))) {
-    summary.textContent = "Δεν υπάρχουν άλλες συμβατές νότες.";
   } else {
     summary.textContent = "";
   }
+}
+
+function animateGuideCount(previous) {
+  const count = elements["guide-results-count"];
+  const next = count.textContent;
+  if (!previous || previous === next || elements["guide-results"].hidden) return;
+
+  const outgoing = node("strong", "guide-results-outgoing", previous);
+  outgoing.setAttribute("aria-hidden", "true");
+  count.before(outgoing);
+
+  const step = Number(next) > Number(previous) ? 92 : -92;
+  const timing = { duration: 420, easing: "cubic-bezier(.22,.75,.22,1)", fill: "backwards" };
+  const retiring = outgoing.animate([
+    { transform: "translateY(0)", opacity: 1 },
+    { transform: `translateY(${-step}%)`, opacity: 0 },
+  ], timing);
+  retiring.onfinish = retiring.oncancel = () => outgoing.remove();
+  count.animate([
+    { transform: `translateY(${step}%)`, opacity: 0 },
+    { transform: "translateY(0)", opacity: 1 },
+  ], timing);
 }
 
 function animateGuideNotes(container, before, changedNote) {
@@ -911,11 +938,13 @@ elements["guide-notes"].addEventListener("click", event => {
   const before = animate
     ? new Map([...container.children].map(tile => [tile.dataset.guideNote, tile.getBoundingClientRect()]))
     : null;
+  const previousCount = elements["guide-results-count"].textContent;
   const key = button.dataset.guideNote;
   if (!selectedNotes.delete(key)) selectedNotes.set(key, button.querySelector(".guide-note-label").textContent);
   resetPage();
   if (before) {
     animateGuideNotes(container, before, key);
+    animateGuideCount(previousCount);
   } else if (document.activeElement.dataset.guideNote === key) {
     document.activeElement.scrollIntoView({ block: "nearest", inline: "nearest" });
   }

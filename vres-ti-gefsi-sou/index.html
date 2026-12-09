@@ -8,8 +8,8 @@
   <title>Βρες τη γεύση σου | Vape Experts</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/hero.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=guide-15">
-  <script type="module" src="app.js?v=guide-14"></script>
+  <link rel="stylesheet" href="styles.css?v=guide-16">
+  <script type="module" src="app.js?v=guide-16"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">Μετάβαση στον κατάλογο</a>
@@ -56,14 +56,13 @@
             <div class="guide-notes-heading">
               <h2 id="guide-notes-heading">Θα είναι…</h2>
               <h3 id="guide-notes-prompt">Θέλω επίσης να έχει και…</h3>
-              <p class="guide-notes-instruction"><strong>Διάλεξε μία ή περισσότερες νότες</strong></p>
-              <p class="guide-notes-results">Τα αποτελέσματα θα τις έχουν <strong>όλες</strong>.</p>
             </div>
-            <a class="guide-results" id="guide-results" href="#catalog" hidden>
-              <span class="guide-results-lead">Βρήκα</span>
-              <span class="guide-results-total"><strong id="guide-results-count"></strong> <span id="guide-results-unit">υγρά</span></span>
+            <a class="guide-results" id="guide-results" href="#catalog" aria-labelledby="guide-results-lead guide-results-total guide-results-link-label" aria-describedby="guide-results-hint" hidden>
+              <span class="guide-results-lead" id="guide-results-lead">Βρήκα</span>
+              <span class="guide-results-total" id="guide-results-total"><span class="guide-results-digits"><strong id="guide-results-count"></strong></span> <span id="guide-results-unit">υγρά</span></span>
               <svg class="guide-results-arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 4 8 8m-6 0h6V6"/></svg>
-              <span class="sr-only">Προβολή αποτελεσμάτων</span>
+              <span class="guide-results-hint" id="guide-results-hint">Παρακάτω μπορείς να διαλέξεις επιπλέον μία ή παραπάνω νότες.</span>
+              <span class="sr-only" id="guide-results-link-label">Προβολή αποτελεσμάτων</span>
             </a>
           </div>
           <div class="guide-notes" id="guide-notes" role="group" aria-labelledby="guide-notes-prompt"></div>

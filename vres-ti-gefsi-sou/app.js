@@ -2,7 +2,7 @@ import { noteArtwork } from "./note-art.js";
 import { cancelCartFlight, cancelCartFlights, flyToCart } from "./cart-flight.js";
 
 const elements = Object.fromEntries([
-  "search-input", "search-form", "search-chips", "search-suggestions", "clear-search", "category-cards", "catalog-heading",
+  "search-input", "search-form", "search-chips", "search-suggestions", "category-cards", "catalog-heading",
   "results-count", "catalog-grid", "catalog-state", "size-filter", "sort-filter",
   "show-unpublished", "selection-button", "selection-count", "selection-dialog",
   "selection-view", "selection-list", "clear-selection", "close-selection", "filter-reset", "start-checkout",
@@ -487,7 +487,6 @@ function productCard(product, index) {
 
 function updateFilterControls() {
   const hasSearch = elements["search-input"].value.length > 0 || searchChips.size > 0;
-  elements["clear-search"].hidden = !hasSearch;
   elements["filter-reset"].hidden = !(
     hasSearch || activeProfile !== "all" || elements["size-filter"].value !== "" ||
     elements["sort-filter"].value !== "featured" || elements["show-unpublished"].checked
@@ -841,12 +840,6 @@ elements["search-chips"].addEventListener("click", event => {
   const remove = event.target.closest("[data-remove-search-chip]");
   if (remove) removeSearchChip(remove.dataset.removeSearchChip);
 });
-elements["clear-search"].addEventListener("click", () => {
-  clearSearch();
-  resetPage();
-  elements["search-input"].focus();
-});
-
 elements["category-cards"].addEventListener("click", event => {
   const button = event.target.closest("button[data-profile]");
   if (button) chooseProfile(button.dataset.profile);

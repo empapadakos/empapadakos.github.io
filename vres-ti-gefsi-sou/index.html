@@ -8,8 +8,8 @@
   <title>Βρες τη γεύση σου | Vape Experts</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/hero.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=guide-8">
-  <script type="module" src="app.js?v=guide-8"></script>
+  <link rel="stylesheet" href="styles.css?v=guide-9">
+  <script type="module" src="app.js?v=guide-9"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">Μετάβαση στον κατάλογο</a>
@@ -41,18 +41,14 @@
     <section class="hero" aria-labelledby="hero-heading">
       <div class="hero-content" id="flavor-builder">
         <div class="hero-primary">
-          <div class="hero-kicker"><span></span> ΒΡΕΣ ΤΗ ΓΕΥΣΗ ΣΟΥ</div>
           <h1 id="hero-heading">Θέλω να <br><em>είναι…</em></h1>
-          <div class="guide-heading">
-            <h2 id="guide-profile-heading">Βασικό προφίλ</h2>
-            <button type="button" class="text-button guide-reset" id="guide-reset" hidden>Αρχή ξανά</button>
-          </div>
-          <div class="guide-profiles" id="guide-profiles" role="group" aria-labelledby="guide-profile-heading">
+          <div class="guide-profiles" id="guide-profiles" role="group" aria-label="Βασικό προφίλ">
             <button type="button" class="guide-tile" data-guide-profile="fruit" aria-pressed="false" aria-controls="guide-notes-panel" style="--art:url('assets/fruit.webp'); --tint:#ffa5dd">Φρουτώδες</button>
             <button type="button" class="guide-tile" data-guide-profile="dessert" aria-pressed="false" aria-controls="guide-notes-panel" style="--art:url('assets/dessert.webp'); --tint:#ffb99b">Γλυκό</button>
             <button type="button" class="guide-tile" data-guide-profile="tobacco" aria-pressed="false" aria-controls="guide-notes-panel" style="--art:url('assets/tobacco.webp'); --tint:#efc187">Καπνικό</button>
             <button type="button" class="guide-tile" data-guide-profile="fresh" aria-pressed="false" aria-controls="guide-notes-panel" style="--art:url('assets/fresh.webp'); --tint:#9ff0e5">Δροσερό</button>
           </div>
+          <button type="button" class="text-button guide-reset guide-profile-reset" id="guide-reset" hidden>Αρχή ξανά</button>
         </div>
         <section class="guide-notes-panel" id="guide-notes-panel" aria-labelledby="guide-notes-heading" hidden>
           <div class="guide-notes-heading">
@@ -74,7 +70,6 @@
               <label class="sr-only" for="search-input">Αναζήτηση γεύσης, προϊόντος ή SKU</label>
               <input id="search-input" type="search" name="q" placeholder="π.χ. φράουλα ή βανίλια" autocomplete="off" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
             </div>
-            <button id="clear-search" class="icon-button search-clear" type="button" aria-label="Καθαρισμός αναζήτησης" hidden>×</button>
             <button class="search-submit" type="submit" aria-label="Προβολή αποτελεσμάτων">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </button>

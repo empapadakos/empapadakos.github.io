@@ -8,8 +8,8 @@
   <title>Βρες τη γεύση σου | Vape Experts</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/hero.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=guide-12">
-  <script type="module" src="app.js?v=guide-12"></script>
+  <link rel="stylesheet" href="styles.css?v=guide-13">
+  <script type="module" src="app.js?v=guide-13"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">Μετάβαση στον κατάλογο</a>
@@ -51,20 +51,24 @@
           <button type="button" class="text-button guide-reset guide-profile-reset" id="guide-reset" hidden>Αρχή ξανά</button>
         </div>
         <section class="guide-notes-panel" id="guide-notes-panel" aria-labelledby="guide-notes-heading" hidden>
-          <div class="guide-notes-heading">
-            <h2 id="guide-notes-heading">Θα είναι…</h2>
-            <button type="button" class="icon-button guide-close" id="guide-close" aria-label="Κλείσιμο πλαισίου γεύσεων">×</button>
+          <button type="button" class="icon-button guide-close" id="guide-close" aria-label="Κλείσιμο πλαισίου γεύσεων">×</button>
+          <div class="guide-notes-intro">
+            <div class="guide-notes-heading">
+              <h2 id="guide-notes-heading">Θα είναι…</h2>
+              <h3 id="guide-notes-prompt">Θέλω επίσης να έχει και…</h3>
+              <p class="guide-notes-instruction"><strong>Διάλεξε μία ή περισσότερες νότες</strong></p>
+              <p class="guide-notes-results">Τα αποτελέσματα θα τις έχουν <strong>όλες</strong>.</p>
+            </div>
+            <a class="guide-results" id="guide-results" href="#catalog" hidden>
+              <span class="guide-results-lead">Βρήκα <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 4 8 8m-6 0h6V6"/></svg></span>
+              <span class="guide-results-total"><strong id="guide-results-count"></strong> <span id="guide-results-unit">υγρά</span></span>
+              <span class="guide-results-action">Πάτα για να τα δεις</span>
+            </a>
           </div>
-          <h3 id="guide-notes-prompt">Θέλω επίσης να έχει και…</h3>
-          <p class="guide-notes-instruction"><strong>Διάλεξε μία ή περισσότερες νότες</strong></p>
-          <p class="guide-notes-results">Τα αποτελέσματα θα τις έχουν <strong>όλες</strong>.</p>
           <div class="guide-notes" id="guide-notes" role="group" aria-labelledby="guide-notes-prompt"></div>
           <div class="guide-footer">
-            <div class="guide-footer-status">
-              <p id="guide-summary" role="status"></p>
-              <button type="button" class="text-button guide-reset" id="guide-notes-reset" hidden>Επαναφορά γεύσεων</button>
-            </div>
-            <a class="guide-results" id="guide-results" href="#catalog">Δες τα αποτελέσματα <span aria-hidden="true">↓</span></a>
+            <p id="guide-summary" role="status"></p>
+            <button type="button" class="text-button guide-reset" id="guide-notes-reset" hidden>Επαναφορά γεύσεων</button>
           </div>
         </section>
         <div class="search-area">

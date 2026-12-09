@@ -11,6 +11,7 @@ const elements = Object.fromEntries([
   "basket-view", "basket-heading", "basket-number",
   "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
   "guide-reset", "guide-close", "guide-notes-heading", "guide-notes-reset", "guide-results", "guide-summary",
+  "guide-results-count", "guide-results-unit",
 ].map(id => [id, document.getElementById(id)]));
 
 const profileLabels = {
@@ -397,21 +398,55 @@ function renderGuide(products) {
     const focusTarget = buttons.find(button => button.dataset.guideNote === activeNote)
       ?? buttons[Math.min(previousIndex, buttons.length - 1)]
       ?? primary;
-    focusTarget.focus();
+    focusTarget.focus({ preventScroll: true });
   }
 
   const summary = elements["guide-summary"];
   const matchingCount = products?.length;
+  elements["guide-results"].hidden = matchingCount === undefined;
+  if (matchingCount !== undefined) {
+    elements["guide-results-count"].textContent = String(matchingCount);
+    elements["guide-results-unit"].textContent = matchingCount === 1 ? "υγρό" : "υγρά";
+  }
   if (matchingCount === undefined) {
     summary.textContent = loadState === "loading" ? "Ο κατάλογος φορτώνει…" : "Ο κατάλογος δεν φόρτωσε.";
   } else if (matchingCount === 0) {
-    summary.textContent = "0 προϊόντα · Δοκίμασε άλλες νότες ή φίλτρα.";
+    summary.textContent = "Δοκίμασε άλλες νότες ή φίλτρα.";
   } else if (options.length === 0) {
-    summary.textContent = `${resultLabel(matchingCount)} · Δεν υπάρχουν καταγεγραμμένες νότες για αυτό το προφίλ.`;
+    summary.textContent = "Δεν υπάρχουν καταγεγραμμένες νότες για αυτό το προφίλ.";
   } else if (options.every(({ key }) => selectedNotes.has(key))) {
-    summary.textContent = `${resultLabel(matchingCount)} · Δεν υπάρχουν άλλες συμβατές νότες.`;
+    summary.textContent = "Δεν υπάρχουν άλλες συμβατές νότες.";
   } else {
-    summary.textContent = resultLabel(matchingCount);
+    summary.textContent = "";
+  }
+}
+
+function animateGuideNotes(container, before, changedNote) {
+  const positions = [...container.children].map(tile => [tile, tile.getBoundingClientRect()]);
+  for (const [tile, after] of positions) {
+    const previous = before.get(tile.dataset.guideNote);
+    if (!previous) continue;
+    const x = previous.left - after.left;
+    const y = previous.top - after.top;
+    const movingSelection = tile.dataset.guideNote === changedNote;
+    const displaced = Math.abs(x) >= 1 || Math.abs(y) >= 1;
+    if (!displaced && !movingSelection) continue;
+
+    const layer = movingSelection ? 2 : 1;
+    const frames = [
+      { transform: `translate(${x}px, ${y}px)`, zIndex: layer, boxShadow: movingSelection ? "0 6px 18px #140b2090" : "none" },
+      { transform: "translate(0, 0)", zIndex: layer, boxShadow: "none" },
+    ];
+    if (!displaced) frames.splice(1, 0, { transform: "translateY(-3px)", zIndex: layer, offset: .36 });
+    tile.classList.add("is-moving");
+    const animation = tile.animate(frames, { duration: movingSelection ? 420 : 340, easing: "cubic-bezier(.22,.75,.22,1)", fill: "backwards" });
+    animation.oncancel = () => tile.classList.remove("is-moving");
+    animation.onfinish = () => {
+      tile.classList.remove("is-moving");
+      if (movingSelection && document.activeElement === tile) {
+        tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
   }
 }
 
@@ -867,9 +902,19 @@ elements["guide-close"].addEventListener("click", () => {
 elements["guide-notes"].addEventListener("click", event => {
   const button = event.target.closest("button[data-guide-note]");
   if (!button) return;
+  const container = event.currentTarget;
+  const animate = typeof button.animate === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const before = animate
+    ? new Map([...container.children].map(tile => [tile.dataset.guideNote, tile.getBoundingClientRect()]))
+    : null;
   const key = button.dataset.guideNote;
   if (!selectedNotes.delete(key)) selectedNotes.set(key, button.querySelector(".guide-note-label").textContent);
   resetPage();
+  if (before) {
+    animateGuideNotes(container, before, key);
+  } else if (document.activeElement.dataset.guideNote === key) {
+    document.activeElement.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 });
 elements["guide-notes-reset"].addEventListener("click", () => {
   selectedNotes.clear();

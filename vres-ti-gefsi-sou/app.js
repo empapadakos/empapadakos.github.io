@@ -10,7 +10,7 @@ const elements = Object.fromEntries([
   "checkout-view", "checkout-heading", "checkout-back", "checkout-items", "checkout-status", "submit-checkout",
   "basket-view", "basket-heading", "basket-number",
   "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
-  "guide-reset", "guide-close", "guide-notes-heading", "guide-notes-reset", "guide-results", "guide-summary",
+  "guide-reset", "guide-close", "guide-notes-heading", "guide-notes-reset", "guide-new-search", "guide-results", "guide-summary",
   "guide-results-count", "guide-results-unit",
 ].map(id => [id, document.getElementById(id)]));
 
@@ -74,7 +74,14 @@ const greekOrder = new Intl.Collator("el-GR", { sensitivity: "base", numeric: tr
 const PAGE_SIZE = 12;
 const SEARCH_SUGGESTION_LIMIT = 8;
 const SELECTION_KEY = "vres-ti-gefsi-sou:selection-v1";
+const MAX_PRODUCT_QUANTITY = 1666;
+const ADDITION_FEEDBACK_MS = 1000;
 const REMOVAL_FEEDBACK_MS = 2000;
+const PRODUCT_FEEDBACK_LABELS = {
+  added: "Προσθήκη +1",
+  removed: "Αφαιρέθηκε",
+  limit: "Μέγιστη ποσότητα",
+};
 const BASKET_REQUEST_KEY = "vres-ti-gefsi-sou:basket-request-v1";
 const BASKET_ENDPOINT = "https://dwzbpfjvgphhtnweugfg.supabase.co/functions/v1/flavor-basket";
 const CHECKOUT_VIEWS = ["selection", "nicotine", "checkout", "basket"];
@@ -84,8 +91,8 @@ const pendingBaskets = restorePendingBaskets();
 
 let catalog = [];
 let catalogById = new Map();
-let selectedIds = restoreSelection();
-const removalFeedback = new Map();
+let selectedQuantities = restoreSelection();
+const productFeedback = new Map();
 let checkoutView = "selection";
 let checkoutProducts = [];
 let checkoutStrengths = [];
@@ -280,17 +287,25 @@ function clearSearch() {
 }
 
 function restoreSelection() {
+  const selection = new Map();
   try {
     const saved = JSON.parse(localStorage.getItem(SELECTION_KEY) ?? "[]");
-    return new Set(Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []);
+    if (!Array.isArray(saved)) return selection;
+    for (const entry of saved) {
+      const [id, quantity] = typeof entry === "string" ? [entry, 1] : Array.isArray(entry) ? entry : [];
+      if (typeof id === "string" && Number.isSafeInteger(quantity) && quantity > 0) {
+        selection.set(id, Math.min(quantity, MAX_PRODUCT_QUANTITY));
+      }
+    }
   } catch {
-    return new Set();
+    // The catalog starts with an empty basket when browser storage is unavailable.
   }
+  return selection;
 }
 
 function persistSelection() {
   try {
-    localStorage.setItem(SELECTION_KEY, JSON.stringify([...selectedIds]));
+    localStorage.setItem(SELECTION_KEY, JSON.stringify([...selectedQuantities]));
   } catch {
     // The current selection still works when browser storage is unavailable.
   }
@@ -357,6 +372,7 @@ function guideNoteOptions(products) {
     }
   }
   const selected = [...selectedNotes].map(([key, label]) => options.get(key) ?? { key, label, count: 0 });
+  if (products.length === 1 && selected.length) return selected;
   const available = [...options.values()]
     .filter(({ key }) => !selectedNotes.has(key))
     .sort((a, b) => b.count - a.count || greekOrder.compare(a.label, b.label));
@@ -399,7 +415,7 @@ function renderGuide(products) {
   if (previousIndex >= 0) {
     const focusTarget = buttons.find(button => button.dataset.guideNote === activeNote)
       ?? buttons[Math.min(previousIndex, buttons.length - 1)]
-      ?? primary;
+      ?? elements["guide-notes-heading"];
     focusTarget.focus({ preventScroll: true });
   }
 
@@ -511,15 +527,39 @@ function matchingProducts(scope) {
 }
 
 function updateProductSelect(button, product) {
-  const selected = selectedIds.has(product.id);
-  const removed = !selected && removalFeedback.has(product.id);
-  const label = removed ? "Αφαιρέθηκε" : selected ? "Στο καλάθι" : "Το θέλω";
-  const action = selected ? "Αφαίρεση από το καλάθι" : "Προσθήκη στο καλάθι";
+  const quantity = selectedQuantities.get(product.id) ?? 0;
+  const selected = quantity > 0;
+  const feedback = productFeedback.get(product.id)?.kind;
+  const label = PRODUCT_FEEDBACK_LABELS[feedback] ?? (selected ? "Στο καλάθι" : "Το θέλω");
+  const action = quantity === MAX_PRODUCT_QUANTITY
+    ? `Μέγιστη ποσότητα ${MAX_PRODUCT_QUANTITY} τεμαχίων`
+    : selected ? "Προσθήκη ενός ακόμη" : "Προσθήκη στο καλάθι";
   button.textContent = label;
+  if (selected) {
+    const badge = node("span", "product-select-quantity", `×${quantity}`);
+    badge.setAttribute("aria-hidden", "true");
+    button.append(" ", badge);
+  }
   button.classList.toggle("is-selected", selected);
-  button.classList.toggle("is-removed", removed);
-  button.setAttribute("aria-pressed", String(selected));
-  button.setAttribute("aria-label", `${label} · ${product.name}. ${action}`);
+  button.classList.toggle("is-removed", feedback === "removed");
+  const units = selected ? ` · ${quantity} ${quantity === 1 ? "τεμάχιο" : "τεμάχια"}` : "";
+  button.setAttribute("aria-label", `${label} · ${product.name}${units}. ${action}`);
+  button.parentElement.querySelector(".product-remove").hidden = !selected;
+}
+
+function clearProductFeedback(id) {
+  clearTimeout(productFeedback.get(id)?.timer);
+  productFeedback.delete(id);
+}
+
+function showProductFeedback(product, kind, duration) {
+  clearProductFeedback(product.id);
+  const timer = setTimeout(() => {
+    productFeedback.delete(product.id);
+    const button = elements["catalog-grid"].querySelector(`[data-select-product="${CSS.escape(product.id)}"]`);
+    if (button) updateProductSelect(button, product);
+  }, duration);
+  productFeedback.set(product.id, { kind, timer });
 }
 
 function productCard(product, index) {
@@ -552,11 +592,17 @@ function productCard(product, index) {
     const volume = `${product.price === null ? "" : "τα "}${product.bottleMl} ml`;
     price.append(" ", node("span", "product-volume", volume));
   }
+  const actions = node("div", "product-actions");
   const select = node("button", "product-select");
   select.type = "button";
   select.dataset.selectProduct = product.id;
+  const remove = node("button", "product-remove", "Αφαίρεση");
+  remove.type = "button";
+  remove.dataset.removeProduct = product.id;
+  remove.setAttribute("aria-label", `Αφαίρεση όλων των τεμαχίων του προϊόντος ${product.name}`);
+  actions.append(select, remove);
   updateProductSelect(select, product);
-  footer.append(price, select);
+  footer.append(price, actions);
   body.append(footer);
   card.append(image, body);
   return card;
@@ -646,43 +692,55 @@ function resetFilters({ focusSearch = true } = {}) {
 }
 
 function updateSelectionCount() {
-  elements["selection-count"].textContent = String(selectedIds.size);
-  elements["selection-button"].setAttribute("aria-label", `Καλάθι, ${resultLabel(selectedIds.size)}`);
+  const count = [...selectedQuantities.values()].reduce((total, quantity) => total + quantity, 0);
+  elements["selection-count"].textContent = String(count);
+  elements["selection-button"].setAttribute("aria-label", `Καλάθι, ${resultLabel(count)}`);
 }
 
 function purchasableProducts() {
-  return [...selectedIds].map(id => catalogById.get(id))
-    .filter(product => product?.published && Number.isFinite(product.price));
+  return [...selectedQuantities].flatMap(([id, quantity]) => {
+    const product = catalogById.get(id);
+    return product?.published && Number.isFinite(product.price) ? [{ ...product, quantity }] : [];
+  });
+}
+
+function priceDetails(product, quantity) {
+  if (!Number.isFinite(product.price)) return ["Χωρίς τιμή"];
+  const unit = money.format(product.price);
+  if (quantity === 1) return [unit];
+  const subtotal = Math.round(product.price * 100) * quantity / 100;
+  return [`${unit} / τεμ.`, `Σύνολο ${money.format(subtotal)}`];
 }
 
 function renderSelection() {
   const list = elements["selection-list"];
   list.replaceChildren();
-  elements["clear-selection"].hidden = selectedIds.size === 0;
-  const purchaseCount = purchasableProducts().length;
+  elements["clear-selection"].hidden = selectedQuantities.size === 0;
+  const purchaseCount = purchasableProducts().reduce((total, product) => total + product.quantity, 0);
   const start = elements["start-checkout"];
   start.hidden = purchaseCount === 0;
   start.textContent = purchaseCount === 1 ? "Θέλω να το αγοράσω" : `Θέλω να αγοράσω ${purchaseCount} προϊόντα`;
-  if (selectedIds.size === 0) {
+  if (selectedQuantities.size === 0) {
     list.append(node("p", "selection-empty", "Δεν έχεις επιλέξει προϊόντα ακόμη."));
     return;
   }
 
-  for (const id of selectedIds) {
+  for (const [id, quantity] of selectedQuantities) {
     const product = catalogById.get(id);
     if (!product) continue;
     const row = node(list.tagName === "UL" || list.tagName === "OL" ? "li" : "div", "selection-row");
     const item = node("div", "selection-item");
     const details = [
+      `${quantity} τεμ.`,
       product.bottleMl === null ? null : `${product.bottleMl} ml`,
-      Number.isFinite(product.price) ? money.format(product.price) : "Χωρίς τιμή",
+      ...priceDetails(product, quantity),
       product.published ? null : "Μη δημοσιευμένο",
     ].filter(Boolean);
     item.append(node("strong", "", product.name), node("span", "", details.join(" · ")));
     const remove = node("button", "selection-remove", "Αφαίρεση");
     remove.type = "button";
     remove.dataset.removeProduct = id;
-    remove.setAttribute("aria-label", `Αφαίρεση προϊόντος ${product.name}`);
+    remove.setAttribute("aria-label", `Αφαίρεση όλων των τεμαχίων του προϊόντος ${product.name}`);
     row.append(item, remove);
     list.append(row);
   }
@@ -696,7 +754,8 @@ function showCheckoutView(view) {
 
 function showNicotineChoices(index) {
   checkoutIndex = index;
-  elements["nicotine-product"].textContent = checkoutProducts[index].name;
+  const product = checkoutProducts[index];
+  elements["nicotine-product"].textContent = `${product.name} · ${product.quantity} τεμ.`;
   elements["nicotine-progress"].hidden = checkoutProducts.length < 2;
   elements["nicotine-progress"].textContent = `Προϊόν ${index + 1} από ${checkoutProducts.length}`;
   for (const tile of elements["nicotine-options"].children) {
@@ -737,7 +796,8 @@ function showCheckoutReview() {
   const items = checkoutProducts.map((product, index) => {
     const item = node("li", "checkout-item");
     const strength = strengthLabel.format(checkoutStrengths[index]);
-    item.append(node("strong", "", product.name), node("span", "", `Νικοτίνη ${strength}`));
+    const pricing = [`${product.quantity} τεμ.`, ...priceDetails(product, product.quantity)].join(" · ");
+    item.append(node("strong", "", product.name), node("span", "", `Νικοτίνη ${strength}`), node("small", "", pricing));
     return item;
   });
   elements["checkout-items"].replaceChildren(...items);
@@ -783,9 +843,7 @@ function showBasketNumber(number) {
   setTimeout(() => {
     pendingBaskets.clear();
     try { sessionStorage.removeItem(BASKET_REQUEST_KEY); } catch {}
-    cancelCartFlights();
-    selectedIds.clear();
-    updateSelection();
+    clearCart();
     resetFilters({ focusSearch: false });
     elements["selection-dialog"].close();
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -804,6 +862,7 @@ async function submitCheckout() {
     const items = checkoutProducts.map((product, index) => ({
       productId: product.id,
       nicotineStrength: checkoutStrengths[index],
+      ...(product.quantity > 1 ? { quantity: product.quantity } : {}),
     })).sort((a, b) => a.productId.localeCompare(b.productId));
     const requestId = basketRequestId(items);
     const response = await fetch(BASKET_ENDPOINT, {
@@ -837,6 +896,13 @@ function updateSelection() {
   if (elements["selection-dialog"].open) renderSelection();
 }
 
+function clearCart() {
+  cancelCartFlights();
+  for (const id of productFeedback.keys()) clearProductFeedback(id);
+  selectedQuantities.clear();
+  updateSelection();
+}
+
 async function loadCatalog() {
   loadState = "loading";
   renderCatalog();
@@ -851,7 +917,7 @@ async function loadCatalog() {
       guideNotes: productNotes(product.flavors),
     }));
     catalogById = new Map(catalog.map(product => [product.id, product]));
-    selectedIds = new Set([...selectedIds].filter(id => catalogById.has(id)));
+    selectedQuantities = new Map([...selectedQuantities].filter(([id]) => catalogById.has(id)));
     persistSelection();
     updateSelectionCount();
     updateSizes();
@@ -926,7 +992,9 @@ elements["category-cards"].addEventListener("click", event => {
 
 elements["guide-profiles"].addEventListener("click", event => {
   const button = event.target.closest("button[data-guide-profile]");
-  if (button) chooseProfile(button.dataset.guideProfile);
+  if (!button) return;
+  chooseProfile(button.dataset.guideProfile);
+  elements["guide-notes-heading"].focus();
 });
 elements["guide-close"].addEventListener("click", () => {
   guideDismissed = true;
@@ -956,8 +1024,13 @@ elements["guide-notes-reset"].addEventListener("click", () => {
   selectedNotes.clear();
   resetPage();
   const focusTarget = elements["guide-notes"].querySelector(".guide-note")
-    ?? guideButtons.find(button => button.dataset.guideProfile === activeProfile);
-  focusTarget?.focus({ preventScroll: true });
+    ?? elements["guide-notes-heading"];
+  focusTarget.focus({ preventScroll: true });
+});
+elements["guide-new-search"].addEventListener("click", () => {
+  resetFilters({ focusSearch: false });
+  guideButtons[0].focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
 });
 elements["guide-reset"].addEventListener("click", () => {
   const primary = guideButtons.find(button => button.dataset.guideProfile === activeProfile);
@@ -985,26 +1058,35 @@ elements["load-more"].addEventListener("click", () => {
 });
 
 elements["catalog-grid"].addEventListener("click", event => {
-  const button = event.target.closest("[data-select-product]");
-  if (!button) return;
+  const action = event.target.closest("[data-select-product], .product-remove");
+  if (!action) return;
+  const card = action.closest(".product-card");
+  const button = card.querySelector("[data-select-product]");
   const product = catalogById.get(button.dataset.selectProduct);
-  const removed = selectedIds.delete(product.id);
-  if (removed) {
-    const timer = setTimeout(() => {
-      removalFeedback.delete(product.id);
-      const currentButton = elements["catalog-grid"].querySelector(`[data-select-product="${CSS.escape(product.id)}"]`);
-      if (currentButton) updateProductSelect(currentButton, product);
-    }, REMOVAL_FEEDBACK_MS);
-    removalFeedback.set(product.id, timer);
-  } else {
-    selectedIds.add(product.id);
-    clearTimeout(removalFeedback.get(product.id));
-    removalFeedback.delete(product.id);
+  const quantity = selectedQuantities.get(product.id) ?? 0;
+  const removing = action.classList.contains("product-remove");
+
+  if (!removing && quantity === MAX_PRODUCT_QUANTITY) {
+    showProductFeedback(product, "limit", ADDITION_FEEDBACK_MS);
+    updateProductSelect(button, product);
+    announce(`Μέγιστη ποσότητα ${MAX_PRODUCT_QUANTITY} τεμαχίων για ${product.name}.`);
+    return;
   }
+  if (removing) {
+    if (!selectedQuantities.delete(product.id)) return;
+    showProductFeedback(product, "removed", REMOVAL_FEEDBACK_MS);
+  } else {
+    selectedQuantities.set(product.id, quantity + 1);
+    if (quantity > 0) showProductFeedback(product, "added", ADDITION_FEEDBACK_MS);
+    else clearProductFeedback(product.id);
+  }
+
   updateSelection();
-  announce(`${removed ? "Αφαιρέθηκε από το καλάθι." : "Προστέθηκε στο καλάθι."} ${product.name}`);
-  const image = button.closest(".product-card")?.querySelector(".product-image");
-  const flyProduct = removed ? flyFromCart : flyToCart;
+  if (removing) button.focus({ preventScroll: true });
+  const message = removing ? "Αφαιρέθηκε από το καλάθι." : "Προστέθηκε ένα τεμάχιο στο καλάθι.";
+  announce(`${message} ${product.name}`);
+  const image = card.querySelector(".product-image");
+  const flyProduct = removing ? flyFromCart : flyToCart;
   flyProduct(product.id, image, button, elements["selection-button"]);
 });
 
@@ -1037,7 +1119,8 @@ elements["selection-list"].addEventListener("click", event => {
   if (!remove) return;
   const buttons = [...elements["selection-list"].querySelectorAll("[data-remove-product]")];
   const index = buttons.indexOf(remove);
-  selectedIds.delete(remove.dataset.removeProduct);
+  selectedQuantities.delete(remove.dataset.removeProduct);
+  clearProductFeedback(remove.dataset.removeProduct);
   cancelCartFlight(remove.dataset.removeProduct);
   updateSelection();
   const remaining = elements["selection-list"].querySelectorAll("[data-remove-product]");
@@ -1062,9 +1145,7 @@ elements["nicotine-options"].addEventListener("click", event => {
 elements["checkout-back"].addEventListener("click", () => showNicotineChoices(checkoutProducts.length - 1));
 elements["submit-checkout"].addEventListener("click", submitCheckout);
 elements["clear-selection"].addEventListener("click", () => {
-  cancelCartFlights();
-  selectedIds.clear();
-  updateSelection();
+  clearCart();
   elements["close-selection"].focus();
   announce("Η λίστα επιλογών καθαρίστηκε.");
 });

@@ -319,11 +319,11 @@ a { color: inherit; text-decoration: none; }
 }
 
 .guide-notes-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.guide-notes-heading h2 { margin: 0; font-size: clamp(1.24rem, 2.35vw, 1.7rem); line-height: 1.18; font-weight: 800; letter-spacing: -.04em; }
-.guide-notes-panel h3 { margin: 4px 0 7px; font-size: 1.07rem; line-height: 1.25; }
+.guide-notes-heading h2 { margin: 0; font-size: clamp(1.36rem, 2.5vw, 1.83rem); line-height: 1.18; font-weight: 800; letter-spacing: -.04em; }
+.guide-notes-panel h3 { margin: 4px 0 7px; font-size: 1.16rem; line-height: 1.25; }
 .guide-notes-instruction, .guide-notes-results { margin: 0; color: #d9c9e6; font-size: .85rem; }
 .guide-notes-results { margin: 2px 0 15px; }
-.guide-notes-results strong { color: #dcacff; font-size: 1.2em; font-weight: 800; }
+.guide-notes-results strong { color: #dcacff; font-size: 1.55em; font-weight: 800; }
 .guide-notes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

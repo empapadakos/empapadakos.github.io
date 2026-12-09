@@ -353,10 +353,11 @@ function guideNoteOptions(products) {
       options.set(key, option);
     }
   }
-  for (const [key, label] of selectedNotes) {
-    if (!options.has(key)) options.set(key, { key, label, count: 0 });
-  }
-  return [...options.values()].sort((a, b) => b.count - a.count || greekOrder.compare(a.label, b.label));
+  const selected = [...selectedNotes].map(([key, label]) => options.get(key) ?? { key, label, count: 0 });
+  const available = [...options.values()]
+    .filter(({ key }) => !selectedNotes.has(key))
+    .sort((a, b) => b.count - a.count || greekOrder.compare(a.label, b.label));
+  return [...selected, ...available];
 }
 
 function renderGuide(products) {

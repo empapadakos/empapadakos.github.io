@@ -535,20 +535,23 @@ function productCard(product, index) {
   image.loading = index < 3 ? "eager" : "lazy";
   image.decoding = "async";
   const body = node("div", "product-body");
-  const meta = node("div", "product-meta");
-  if (product.bottleMl !== null) {
-    meta.append(node("span", "product-volume", `${product.bottleMl} ml`));
-  }
   if (!product.published) {
+    const meta = node("div", "product-meta");
     meta.append(node("span", "product-draft", "Μη δημοσιευμένο"));
+    body.append(meta);
   }
-  body.append(meta, node("h3", "product-name", product.name));
+  body.append(node("h3", "product-name", product.name));
 
   if (product.flavors.length) {
     body.append(node("p", "product-flavors", product.flavors.join(" · ")));
   }
   const footer = node("div", "product-footer");
-  const price = node("span", "product-price", product.price === null ? "—" : money.format(product.price));
+  const price = node("div", "product-price");
+  price.append(node("span", "product-price-amount", product.price === null ? "—" : money.format(product.price)));
+  if (product.bottleMl !== null) {
+    const volume = `${product.price === null ? "" : "τα "}${product.bottleMl} ml`;
+    price.append(" ", node("span", "product-volume", volume));
+  }
   const select = node("button", "product-select");
   select.type = "button";
   select.dataset.selectProduct = product.id;

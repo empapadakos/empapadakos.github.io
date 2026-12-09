@@ -650,13 +650,13 @@ a { color: inherit; text-decoration: none; }
 }
 .product-body { display: flex; flex: 1; flex-direction: column; padding: 15px; }
 .product-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: #d9bcee; font-size: .69rem; font-weight: 600; }
-.product-meta:empty { display: none; }
-.product-volume, .product-draft { border: 1px solid #574365; padding: 2px 6px; border-radius: 5px; }
-.product-draft { color: #ffe0ad; border-color: #765b43; }
+.product-draft { padding: 2px 6px; border: 1px solid #765b43; border-radius: 5px; color: #ffe0ad; }
 .product-name { margin: 9px 0 6px; font-size: .94rem; font-weight: 700; line-height: 1.42; overflow-wrap: anywhere; }
 .product-flavors { margin: 0 0 14px; color: var(--muted); font-size: .78rem; }
-.product-footer { margin-top: auto; padding-top: 11px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.product-price { white-space: nowrap; font-size: 1rem; font-weight: 750; }
+.product-footer { margin-top: auto; padding-top: 11px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.product-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; white-space: nowrap; }
+.product-price-amount { font-size: 1rem; font-weight: 750; }
+.product-volume { color: var(--muted); font-size: .72rem; font-weight: 600; }
 .product-select {
   min-height: 36px;
   min-width: 7em;
@@ -810,12 +810,15 @@ dialog::backdrop { background: #0c0811c9; backdrop-filter: blur(4px); }
   .product-image { height: 97px; }
   .product-body { padding: 10px; }
   .product-name { font-size: .85rem; }
-  .product-footer { flex-wrap: wrap; }
   .footer { margin-top: 32px; }
 }
 
 @media (max-width: 360px) {
   .brand { font-size: .87rem; gap: 6px; }
+  .product-body { padding-inline: 6px; }
+  .product-price { column-gap: 3px; }
+  .product-price-amount { font-size: .875rem; }
+  .product-volume { font-size: .66rem; }
   .brand-icon { width: 31px; height: 31px; }
   .hero-content { padding-inline: 14px; }
   .guide-note { grid-template-columns: 24px minmax(0, 1fr) 10px; gap: 4px; padding-right: 5px; }

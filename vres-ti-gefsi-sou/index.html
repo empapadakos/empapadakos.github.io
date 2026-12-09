@@ -8,8 +8,8 @@
   <title>Βρες τη γεύση σου | Vape Experts</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/hero.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=guide-10">
-  <script type="module" src="app.js?v=guide-9"></script>
+  <link rel="stylesheet" href="styles.css?v=guide-11">
+  <script type="module" src="app.js?v=guide-11"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">Μετάβαση στον κατάλογο</a>
@@ -43,22 +43,27 @@
         <div class="hero-primary">
           <h1 id="hero-heading">Θέλω να <br><em>είναι…</em></h1>
           <div class="guide-profiles" id="guide-profiles" role="group" aria-label="Βασικό προφίλ">
-            <button type="button" class="guide-tile" data-guide-profile="fruit" aria-pressed="false" aria-controls="guide-notes-panel" style="--art:url('assets/fruit.webp'); --tint:#ffa5dd">Φρουτώδες</button>
-            <button type="button" class="guide-tile" data-guide-profile="dessert" aria-pressed="false" aria-controls="guide-notes-panel" style="--art:url('assets/dessert.webp'); --tint:#ffb99b">Γλυκό</button>
-            <button type="button" class="guide-tile" data-guide-profile="tobacco" aria-pressed="false" aria-controls="guide-notes-panel" style="--art:url('assets/tobacco.webp'); --tint:#efc187">Καπνικό</button>
-            <button type="button" class="guide-tile" data-guide-profile="fresh" aria-pressed="false" aria-controls="guide-notes-panel" style="--art:url('assets/fresh.webp'); --tint:#9ff0e5">Δροσερό</button>
+            <button type="button" class="guide-tile" data-guide-profile="fruit" aria-pressed="false" aria-expanded="false" aria-controls="guide-notes-panel" style="--art:url('assets/fruit.webp'); --tint:#ffa5dd">Φρουτώδες</button>
+            <button type="button" class="guide-tile" data-guide-profile="dessert" aria-pressed="false" aria-expanded="false" aria-controls="guide-notes-panel" style="--art:url('assets/dessert.webp'); --tint:#ffb99b">Γλυκό</button>
+            <button type="button" class="guide-tile" data-guide-profile="tobacco" aria-pressed="false" aria-expanded="false" aria-controls="guide-notes-panel" style="--art:url('assets/tobacco.webp'); --tint:#efc187">Καπνικό</button>
+            <button type="button" class="guide-tile" data-guide-profile="fresh" aria-pressed="false" aria-expanded="false" aria-controls="guide-notes-panel" style="--art:url('assets/fresh.webp'); --tint:#9ff0e5">Δροσερό</button>
           </div>
           <button type="button" class="text-button guide-reset guide-profile-reset" id="guide-reset" hidden>Αρχή ξανά</button>
         </div>
         <section class="guide-notes-panel" id="guide-notes-panel" aria-labelledby="guide-notes-heading" hidden>
           <div class="guide-notes-heading">
-            <h2 id="guide-notes-heading">Να έχει και…</h2>
-            <button type="button" class="text-button guide-reset" id="guide-notes-reset" hidden>Επαναφορά γεύσεων</button>
+            <h2 id="guide-notes-heading">Θα είναι…</h2>
+            <button type="button" class="icon-button guide-close" id="guide-close" aria-label="Κλείσιμο πλαισίου γεύσεων">×</button>
           </div>
-          <p>Διάλεξε μία ή περισσότερες νότες. Τα αποτελέσματα θα τις έχουν όλες.</p>
-          <div class="guide-notes" id="guide-notes" role="group" aria-labelledby="guide-notes-heading"></div>
+          <h3 id="guide-notes-prompt">Θέλω επίσης να έχει και…</h3>
+          <p class="guide-notes-instruction"><strong>Διάλεξε μία ή περισσότερες νότες</strong></p>
+          <p class="guide-notes-results">Τα αποτελέσματα θα τις έχουν <strong>όλες</strong>.</p>
+          <div class="guide-notes" id="guide-notes" role="group" aria-labelledby="guide-notes-prompt"></div>
           <div class="guide-footer">
-            <p id="guide-summary" role="status"></p>
+            <div class="guide-footer-status">
+              <p id="guide-summary" role="status"></p>
+              <button type="button" class="text-button guide-reset" id="guide-notes-reset" hidden>Επαναφορά γεύσεων</button>
+            </div>
             <a class="guide-results" id="guide-results" href="#catalog">Δες τα αποτελέσματα <span aria-hidden="true">↓</span></a>
           </div>
         </section>

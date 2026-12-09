@@ -10,7 +10,7 @@ const elements = Object.fromEntries([
   "checkout-view", "checkout-heading", "checkout-back", "checkout-items", "checkout-status", "submit-checkout",
   "basket-view", "basket-heading", "basket-number",
   "status-message", "load-more", "guide-profiles", "guide-notes-panel", "guide-notes",
-  "guide-reset", "guide-notes-reset", "guide-results", "guide-summary",
+  "guide-reset", "guide-close", "guide-notes-heading", "guide-notes-reset", "guide-results", "guide-summary",
 ].map(id => [id, document.getElementById(id)]));
 
 const profileLabels = {
@@ -89,6 +89,7 @@ let checkoutStrengths = [];
 let checkoutIndex = 0;
 let checkoutSubmitting = false;
 let activeProfile = "all";
+let guideDismissed = false;
 let selectedNotes = new Map();
 const searchChips = new Map();
 let searchVocabulary = [];
@@ -360,12 +361,18 @@ function guideNoteOptions(products) {
 
 function renderGuide(products) {
   const primary = guideButtons.find(button => button.dataset.guideProfile === activeProfile);
-  for (const button of guideButtons) button.setAttribute("aria-pressed", String(button === primary));
-  elements["guide-notes-panel"].hidden = !primary;
+  const isOpen = Boolean(primary) && !guideDismissed;
+  for (const button of guideButtons) {
+    button.setAttribute("aria-pressed", String(button === primary));
+    button.setAttribute("aria-expanded", String(button === primary && isOpen));
+  }
+  elements["guide-notes-panel"].hidden = !isOpen;
   elements["guide-reset"].hidden = !primary;
-  elements["guide-notes-reset"].hidden = selectedNotes.size === 0;
-  if (!primary) return;
+  if (!isOpen) return;
 
+  const profileName = primary.textContent.trim().toLocaleLowerCase("el-GR");
+  elements["guide-notes-heading"].textContent = `Θα είναι ${profileName}!`;
+  elements["guide-notes-reset"].hidden = selectedNotes.size === 0;
   const container = elements["guide-notes"];
   const activeNote = document.activeElement.dataset.guideNote;
   const previousIndex = [...container.children].indexOf(document.activeElement);
@@ -550,11 +557,13 @@ function chooseProfile(profile) {
     activeProfile = profile;
     selectedNotes.clear();
   }
+  guideDismissed = false;
   resetPage();
 }
 
 function resetFilters({ focusSearch = true } = {}) {
   activeProfile = "all";
+  guideDismissed = false;
   selectedNotes.clear();
   clearSearch();
   elements["sort-filter"].value = "featured";
@@ -848,6 +857,11 @@ elements["category-cards"].addEventListener("click", event => {
 elements["guide-profiles"].addEventListener("click", event => {
   const button = event.target.closest("button[data-guide-profile]");
   if (button) chooseProfile(button.dataset.guideProfile);
+});
+elements["guide-close"].addEventListener("click", () => {
+  guideDismissed = true;
+  renderGuide();
+  guideButtons.find(button => button.dataset.guideProfile === activeProfile)?.focus();
 });
 elements["guide-notes"].addEventListener("click", event => {
   const button = event.target.closest("button[data-guide-note]");

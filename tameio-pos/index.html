@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#1c1e21">
   <title>VAPE EXPERTS · Ταμείο POS</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./assets-v2/styles.css?v=2">
-  <link rel="stylesheet" href="./assets-v2/history.css?v=2">
-  <script src="./assets-v2/api.js?v=2" defer></script>
-  <script src="./assets-v2/history.js?v=2" defer></script>
-  <script src="./assets-v2/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="./assets-v3/styles.css?v=3">
+  <link rel="stylesheet" href="./assets-v2/history.css?v=3">
+  <script src="./assets-v2/api.js?v=3" defer></script>
+  <script src="./assets-v2/history.js?v=3" defer></script>
+  <script src="./assets-v3/app.js?v=3" defer></script>
 </head>
 <body>
   <main>
@@ -33,8 +33,10 @@
         <button class="dispatch-btn btn-cash" data-method="cash">💵 ΜΕΤΡΗΤΑ</button>
         <button class="dispatch-btn btn-card" data-method="card">💳 ΚΑΡΤΑ</button>
         <button class="dispatch-btn btn-phone" data-method="phone">📞 ΤΗΛΕΦΩΝΙΚΗ</button>
-        <button type="button" class="history-link" id="open-history">Ιστορικό και στατιστικά</button>
       </div>
+      <aside class="dispatch-side" aria-label="Διαχείριση">
+        <button type="button" class="history-link" id="open-history">Ιστορικό και στατιστικά</button>
+      </aside>
     </section>
 
     <section id="input-overlay" class="screen" aria-labelledby="input-label" hidden>
@@ -62,14 +64,14 @@
         </header>
         <output id="display" class="display" aria-label="Ποσό πώλησης"></output>
         <div id="sale-pad" class="numpad"></div>
-        <section id="change-due" class="change-box" hidden>
-          <button type="button" id="edit-tender" class="edit-tender"></button>
-          <div class="change-row"><span id="change-caption">Ρέστα</span><strong class="change-value" id="change-value"></strong></div>
-        </section>
-        <p id="order-summary" class="box" hidden></p>
-        <div class="customer-choice" role="group" aria-labelledby="customer-title">
-          <span id="customer-title">Πελάτης</span>
-          <button type="button" class="btn-unknown" id="btn-unk" aria-pressed="false">👤 Άγνωστος πελάτης</button>
+        <div class="customer-choice box" role="group" aria-label="Στοιχεία πώλησης">
+          <div id="tender-info" hidden>
+            <button type="button" id="edit-tender" class="edit-tender"></button>
+            <span id="cash-shortfall" aria-live="polite" hidden></span>
+          </div>
+          <p id="order-summary" hidden></p>
+          <button type="button" class="btn-unknown" id="btn-unk" aria-label="Άγνωστος πελάτης" aria-pressed="false">👤 ΑΓΝΩΣΤΟΣ</button>
+          <div id="customer-info" aria-live="polite"></div>
         </div>
         <button type="button" id="reg-btn" class="btn-reg" disabled>ΚΑΤΑΧΩΡΗΣΗ</button>
       </section>
@@ -79,19 +81,8 @@
       </section>
     </section>
 
-    <section id="receipt" class="screen" aria-labelledby="receipt-title" hidden>
-      <div class="receipt-card">
-        <h1 id="receipt-title">✓ Καταχωρήθηκε</h1>
-        <p id="receipt-summary"></p>
-        <p id="receipt-order" hidden></p>
-        <div id="receipt-change" class="change-row" hidden><span>Ρέστα</span> <strong class="change-value" id="receipt-change-value"></strong></div>
-        <div id="receipt-ranking" aria-live="polite"></div>
-        <button type="button" id="receipt-next" class="btn-reg">Νέα πώληση</button>
-      </div>
-    </section>
-
     <section id="recovery" class="screen" aria-labelledby="recovery-title" hidden>
-      <div class="receipt-card">
+      <div class="recovery-card">
         <h1 id="recovery-title">Επιβεβαίωση καταχώρησης</h1>
         <p id="recovery-summary"></p>
         <div id="recovery-change" class="change-row" hidden><span>Ρέστα</span> <strong class="change-value" id="recovery-change-value"></strong></div>
@@ -100,6 +91,7 @@
       </div>
     </section>
     <section id="history-screen" class="screen" aria-label="Ιστορικό και στατιστικά" hidden></section>
+    <div id="toast" role="status" aria-live="polite" aria-atomic="true" hidden><span id="toast-message"></span><span id="toast-space" hidden><br><br></span><strong id="toast-change" hidden></strong></div>
     <div id="status" role="status" aria-live="polite" hidden></div>
   </main>
   <noscript>Ενεργοποιήστε τη JavaScript για να ανοίξει το ταμείο.</noscript>

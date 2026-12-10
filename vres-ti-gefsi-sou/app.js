@@ -1,7 +1,7 @@
 import { noteArtwork } from "./note-art.js?v=guide-26";
 import { cancelCartFlight, cancelCartFlights, flyFromCart, flyToCart } from "./cart-flight.js?v=guide-25";
 import { captureProfileTiles, flyProfileTiles, cancelProfileTileFlights } from "./profile-flight.js?v=guide-22";
-import { SWEET_FAMILIES, matchesSweetFamilies, sweetFamilyOptions, sweetNoteOptions, sweetShortlist } from "./sweet-guide.js?v=guide-23";
+import { SWEET_FAMILIES, matchesSweetFamilies, sweetFamilyOptions, sweetNoteOptions, sweetShortlist } from "./sweet-guide.js?v=guide-27";
 import { createQuoteQueue, fetchCatalog } from "./catalog-client.js?v=guide-23";
 import { productScenes } from "./product-scenes.js?v=guide-26";
 
@@ -26,6 +26,15 @@ const profileLabels = {
   tobacco: "Καπνικά",
   fresh: "Δροσερά",
   other: "Άλλες γεύσεις",
+};
+
+const sweetFamilyQuestions = {
+  creamy: "Ποια γεύση να ξεχωρίζει στο κρεμώδες γλυκό σου;",
+  biscuit: "Τι να θυμίζει το γλυκό σου;",
+  "chocolate-caramel": "Ποια γλυκιά νότα να ξεχωρίζει;",
+  "fruity-sweet": "Ποια νότα να ξεχωρίζει στο φρουτένιο γλυκό σου;",
+  nuts: "Ποια γεύση να ξεχωρίζει στο γλυκό με ξηρούς καρπούς;",
+  candy: "Τι γεύση να έχει το ζαχαρωτό σου;",
 };
 
 const artworkByProduct = {
@@ -421,6 +430,7 @@ function guideNoteOptions(products) {
 function renderSweetGuide(products) {
   const manual = sweetView === "notes";
   const question = elements["guided-choices"];
+  const optionsArea = elements["guided-options"];
   const chips = [];
   const options = [];
   const recommendations = [];
@@ -439,11 +449,13 @@ function renderSweetGuide(products) {
     image.decoding = "async";
     return image;
   };
-  const tile = ({ label, description, artwork }, action, value) => {
+  const tile = ({ label, description, artwork, count }, action, value) => {
     const button = choose("", "guided-option", action, value);
+    button.dataset.matchCount = String(count);
     const copy = node("span", "guided-option-copy");
     copy.append(node("strong", "guided-option-title", label));
     if (description) copy.append(node("span", "guided-option-description", description));
+    copy.append(node("span", "guided-option-count", count === 1 ? "1 υγρό" : `${count} υγρά`));
     button.append(art("guided-option-art", artwork), copy);
     return button;
   };
@@ -453,51 +465,65 @@ function renderSweetGuide(products) {
     chip.setAttribute("aria-label", `Αφαίρεση κατεύθυνσης ${sweetFamily.label}`);
     chips.push(chip);
   }
-  if (!manual) {
-    for (const [key, label] of selectedNotes) {
-      const chip = choose(`${label} ×`, "guided-chip", "clear-note", key);
-      chip.setAttribute("aria-label", `Αφαίρεση νότας ${label}`);
-      chips.push(chip);
-    }
+  for (const [key, label] of selectedNotes) {
+    const chip = choose(`${label} ×`, "guided-chip", "clear-note", key);
+    chip.setAttribute("aria-label", `Αφαίρεση νότας ${label}`);
+    chips.push(chip);
   }
 
-  const askQuestion = sweetView === "questions" && products.length > 5 && selectedNotes.size === 0;
-  const families = askQuestion && !sweetFamily
+  const canRefine = !manual && products.length > 5;
+  const families = canRefine && !sweetFamily && selectedNotes.size === 0
     ? sweetFamilyOptions(products).filter(family => family.count > 0 && family.count < products.length)
     : [];
-  const notes = askQuestion && families.length === 0 ? sweetNoteOptions(products, selectedNotes) : [];
+  const notes = canRefine && families.length === 0
+    ? sweetNoteOptions(products, selectedNotes, { familyId: sweetFamily?.id, limit: 4 })
+    : [];
+  const questionAvailable = families.length > 0 || notes.length > 0;
   const actionClass = "guided-action guided-action-quiet";
+  const recommend = () => choose("Πρότεινέ μου", "guided-action guided-action-primary", "suggestions");
+  optionsArea.dataset.sweetOptions = families.length ? "families" : "notes";
   if (manual) {
     question.textContent = "Ποια νότα ψάχνεις;";
+    if (products.length > 0) actions.push(recommend());
     actions.push(choose("Πίσω στην καθοδήγηση", actionClass, "questions"));
   } else if (products.length === 0) {
     question.textContent = "Δεν βρήκα υγρό με αυτές τις επιλογές";
-    if (selectedNotes.size || sweetFamily) actions.push(choose("Αναίρεση τελευταίας επιλογής", actionClass, "undo"));
-  } else if (families.length || notes.length) {
-    question.textContent = families.length ? "Τι είδους γλυκό έχεις στο μυαλό σου;" : "Ποια γεύση θέλεις να έχει σίγουρα;";
+  } else if (sweetView === "questions" && questionAvailable) {
+    if (families.length) question.textContent = "Τι είδους γλυκό έχεις στο μυαλό σου;";
+    else if (selectedNotes.size) question.textContent = "Θέλεις να έχει και κάτι ακόμα;";
+    else question.textContent = sweetFamilyQuestions[sweetFamily?.id] ?? "Ποια γεύση θέλεις να έχει σίγουρα;";
     options.push(...families.map(family => tile(family, "family", family.id)));
     options.push(...notes.map(note => tile({ ...note, artwork: noteArtwork(note.key) ?? "dessert.webp" }, "note", note.key)));
-    actions.push(choose("Πρότεινέ μου", "guided-action guided-action-primary", "suggestions"));
-    actions.push(choose("Όλες οι νότες", actionClass, "notes"));
+    actions.push(recommend());
   } else {
     question.textContent = products.length === 1 ? "Βρήκα το υγρό σου!" : "Υγρά που ταιριάζουν στις επιλογές σου";
     const selectedFamilies = sweetFamily ? new Set([sweetFamily.id]) : undefined;
-    for (const { product, reason } of sweetShortlist(products, { selectedFamilies, selectedNotes, limit: products.length <= 5 ? products.length : 3 })) {
+    const shortlist = sweetShortlist(products, { selectedFamilies, selectedNotes, limit: 3 });
+    if (products.length === 1 && shortlist.length === 0) shortlist.push({ product: products[0] });
+    for (const { product, reason } of shortlist) {
       const card = choose("", "guided-recommendation", "product", product.id);
+      const artwork = node("span", "guided-recommendation-visual");
+      artwork.setAttribute("aria-hidden", "true");
+      artwork.append(productArtwork(product, product.profiles[0] ?? "dessert", PAGE_SIZE));
       const copy = node("span", "guided-recommendation-copy");
       copy.append(node("strong", "guided-recommendation-title", product.name));
       if (reason) copy.append(node("span", "guided-recommendation-detail", reason));
       copy.append(node("span", "guided-recommendation-link", "Δες το υγρό ↓"));
-      card.append(art("guided-recommendation-art", `${artworkByProduct[product.id] ?? "dessert"}.webp`), copy);
+      card.append(artwork, copy);
       recommendations.push(card);
     }
-    if (sweetView === "suggestions" && products.length > 5) {
+    if (sweetView === "suggestions" && questionAvailable) {
       actions.push(choose("Συνέχισε την καθοδήγηση", actionClass, "questions"));
     }
-    if (products.length > 1) actions.push(choose("Όλες οι νότες", actionClass, "notes"));
+  }
+  if (!manual && products.length > 0) actions.push(choose("Όλες οι νότες", actionClass, "notes"));
+  if (selectedNotes.size || sweetFamily) {
+    const undo = choose("Αναίρεση", actionClass, "undo");
+    undo.setAttribute("aria-label", "Αναίρεση τελευταίας επιλογής");
+    actions.push(undo);
   }
   elements["guided-selected"].replaceChildren(...chips);
-  elements["guided-options"].replaceChildren(...options);
+  optionsArea.replaceChildren(...options);
   elements["guided-recommendations"].replaceChildren(...recommendations);
   elements["guided-actions"].replaceChildren(...actions);
 }
@@ -769,18 +795,18 @@ function productArtworkImage(className, source, loading) {
 }
 
 function productNoteComposition(files, profile, loading) {
-  const composition = node("div", "product-art product-art-composition");
+  const composition = node("span", "product-art product-art-composition");
   composition.dataset.productArt = "notes";
   composition.dataset.artProfile = profile;
   composition.setAttribute("aria-hidden", "true");
   const stage = productArtworkImage("product-art-stage", productAsset(`product-scenes/stage-${profile}.webp`), "lazy");
   stage.addEventListener("error", () => { stage.hidden = true; }, { once: true });
-  const arrangement = node("div", "product-art-arrangement");
+  const arrangement = node("span", "product-art-arrangement");
   const rowCount = files.length > 4 ? Math.ceil(files.length / 5) : 1;
   const perRow = Math.ceil(files.length / rowCount);
   arrangement.classList.toggle("is-layered", rowCount > 1);
   for (let index = 0; index < files.length; index += perRow) {
-    const row = node("div", "product-art-row");
+    const row = node("span", "product-art-row");
     const notes = files.slice(index, index + perRow);
     row.style.setProperty("--ingredient-width", `${116 / notes.length}%`);
     for (const file of notes) {
@@ -989,7 +1015,6 @@ function chooseSweetStep(button) {
   switch (action) {
     case "family":
       sweetFamily = SWEET_FAMILIES.find(family => family.id === value) ?? null;
-      selectedNotes.clear();
       sweetView = "questions";
       break;
     case "note":
@@ -997,17 +1022,13 @@ function chooseSweetStep(button) {
       break;
     case "clear-family":
       sweetFamily = null;
-      selectedNotes.clear();
-      sweetView = "questions";
       break;
     case "clear-note":
       selectedNotes.delete(value);
-      sweetView = "questions";
       break;
     case "undo":
       if (selectedNotes.size) selectedNotes.delete([...selectedNotes.keys()].at(-1));
       else sweetFamily = null;
-      sweetView = "questions";
       break;
     case "suggestions":
     case "notes":

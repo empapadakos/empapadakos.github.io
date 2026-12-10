@@ -1,12 +1,16 @@
+import { noteArtwork } from "./note-art.js?v=guide-26";
+
 const families = [
   {
     id: "creamy",
     label: "Κρεμώδες",
     description: "Κρέμα, παγωτό, γιαούρτι",
     artwork: "notes/cream.webp",
-    notes: [
-      "cream", "ice cream", "custard vanilla", "custard cream", "pudding",
-      "yoghurt", "milk", "peanut butter", "κρεμα βαυαριασ",
+    stems: [
+      "cream", "ice-cream", "custard-vanilla", "custard-cream", "pudding", "yoghurt",
+      "milk", "peanut-butter", "bavarian-cream", "dairy-cream", "pastry-cream",
+      "whipped-cream", "cream-cheese", "sour-cream", "creme-brulee", "milkshake",
+      "kaimaki", "cheesecake", "panna-cotta", "ricotta", "tiramisu",
     ],
   },
   {
@@ -14,98 +18,76 @@ const families = [
     label: "Μπισκοτένιο",
     description: "Μπισκότο, ζύμη, ντόνατ",
     artwork: "notes/biscuit.webp",
-    notes: ["biscuit", "dough", "donut", "wafer", "apple pie", "cake", "cannoli", "bougatsa", "cereals"],
+    stems: [
+      "biscuit", "dough", "donut", "wafer", "apple-pie", "cake", "cannoli", "bougatsa",
+      "cereals", "cookie", "chocolate-sandwich-cookie", "graham-cracker", "cracker",
+      "waffle", "puff-pastry", "pie", "tart", "croissant", "brioche", "sponge-cake",
+      "strudel", "cupcake", "koulouraki", "ladyfingers", "speculoos", "crumble",
+      "pancakes", "crepe", "torrija", "melomakarono", "kataifi", "macaron",
+    ],
   },
   {
     id: "chocolate-caramel",
     label: "Σοκολάτα ή καραμέλα",
     description: "Σοκολάτα, καραμέλα, πραλίνα",
     artwork: "notes/chocolate.webp",
-    notes: ["chocolate", "caramel", "butter caramel", "praline"],
+    stems: [
+      "chocolate", "caramel", "butter-caramel", "praline", "salted-caramel",
+      "dulce-de-leche", "toffee", "cocoa", "cocoa-butter", "white-chocolate",
+      "milk-chocolate", "chocolate-sandwich-cookie", "chocolate-sprinkles", "mocha",
+    ],
   },
   {
     id: "fruity-sweet",
     label: "Γλυκό με φρούτα",
     description: "Φράουλα, μύρτιλο, μπανάνα",
     artwork: "notes/strawberry.webp",
-    notes: [
-      "strawberry", "blueberry", "banana", "berries", "red fruits", "forest fruits",
+    stems: [
+      "strawberry", "blueberry", "banana", "berries", "red-fruits", "forest-fruits",
       "watermelon", "melon", "pear", "apple", "orange", "grape", "mango", "pineapple",
       "peach", "cherry", "lime", "lemon", "grapefruit", "bergamot", "sanguine",
-      "coconut", "avocado", "apple pie", "μαρμελαδα μυρτιλο", "σιροπι φραουλασ",
+      "coconut", "avocado", "apple-pie", "blueberry-jam", "strawberry-syrup",
+      "blackberry", "black-mulberry", "kiwi", "guava", "pomegranate", "passion-fruit",
+      "dragon-fruit", "cranberry", "papaya", "raspberry", "currant", "blackcurrant",
+      "green-apple", "raisin", "sour-cherry", "lychee", "mandarin", "plum", "apricot",
+      "kiwano", "citron", "soursop", "quince", "cherimoya", "banana-passionfruit",
+      "honeydew", "key-lime", "blue-raspberry", "citrus-mix", "assorted-fruits",
+      "exotic-fruits", "tropical-fruits",
     ],
   },
-];
+  {
+    id: "nuts",
+    label: "Ξηροί καρποί",
+    description: "Φουντούκι, αμύγδαλο, φιστίκι",
+    artwork: "notes/mixed-nuts.webp",
+    stems: [
+      "almond", "chestnut", "hazel", "macadamia", "peanut", "pistachio", "walnut",
+      "mixed-nuts", "peanut-butter", "pecan", "cashew", "praline", "sugared-almonds",
+    ],
+  },
+  {
+    id: "candy",
+    label: "Ζαχαρωτά",
+    description: "Τσίχλα, ζελεδάκι, γλειφιτζούρι",
+    artwork: "notes/assorted-candy.webp",
+    stems: [
+      "jelly-beans", "bubble-gum", "blue-bubble-gum", "assorted-candy", "cotton-candy",
+      "lollipop", "marshmallow", "sugared-almonds", "nougat", "licorice", "toffee",
+    ],
+  },
+].map(family => ({ ...family, stems: new Set(family.stems) }));
 
-export const SWEET_FAMILIES = Object.freeze(families.map(({ notes, ...family }) => Object.freeze(family)));
+export const SWEET_FAMILIES = Object.freeze(families.map(({ stems, ...family }) => Object.freeze(family)));
 
-const labels = new Map(Object.entries({
-  cream: "Κρέμα",
-  biscuit: "Μπισκότο",
-  vanilla: "Βανίλια",
-  strawberry: "Φράουλα",
-  "ice cream": "Παγωτό",
-  caramel: "Καραμέλα",
-  chocolate: "Σοκολάτα",
-  "custard vanilla": "Βανίλια Custard",
-  "custard cream": "Κρέμα Custard",
-  blueberry: "Μύρτιλο",
-  banana: "Μπανάνα",
-  dough: "Ζύμη",
-  donut: "Ντόνατ",
-  "butter caramel": "Καραμέλα βουτύρου",
-  praline: "Πραλίνα",
-  pudding: "Πουτίγκα",
-  yoghurt: "Γιαούρτι",
-  berries: "Μούρα",
-  "red fruits": "Κόκκινα φρούτα",
-  "forest fruits": "Φρούτα του δάσους",
-  "jelly beans": "Ζελεδάκι",
-  syrup: "Σιρόπι",
-  jam: "Μαρμελάδα",
-  "maple syrup": "Σιρόπι σφενδάμου",
-  watermelon: "Καρπούζι",
-  melon: "Πεπόνι",
-  pear: "Αχλάδι",
-  apple: "Μήλο",
-  orange: "Πορτοκάλι",
-  grape: "Σταφύλι",
-  mango: "Μάνγκο",
-  pineapple: "Ανανάς",
-  peach: "Ροδάκινο",
-  cherry: "Κεράσι",
-  lime: "Λάιμ",
-  lemon: "Λεμόνι",
-  grapefruit: "Γκρέιπφρουτ",
-  bergamot: "Περγαμόντο",
-  sanguine: "Σαγκουίνι",
-  coconut: "Καρύδα",
-  avocado: "Αβοκάντο",
-  wafer: "Γκοφρέτα",
-  cake: "Κέικ",
-  "apple pie": "Μηλόπιτα",
-  cannoli: "Κανόλι",
-  bougatsa: "Μπουγάτσα",
-  cereals: "Δημητριακά",
-  meringue: "Μαρέγκα",
-  milk: "Γάλα",
-  almond: "Αμύγδαλο",
-  chestnut: "Κάστανο",
-  hazel: "Φουντούκι",
-  macadamia: "Μακαντάμια",
-  "peanut butter": "Φυστικοβούτυρο",
-  coffee: "Καφές",
-  cinnamon: "Κανέλα",
-  "bubble gum": "Τσιχλόφουσκα",
-  "κρεμα βαυαριασ": "Κρέμα Βαυαρίας",
-  "μαρμελαδα μυρτιλο": "Μαρμελάδα μύρτιλου",
-  "σιροπι φραουλασ": "Σιρόπι φράουλας",
-  "βανιλια μαδαγασκαρησ": "Βανίλια Μαδαγασκάρης",
-}));
-const noteRank = new Map([...labels.keys()].map((key, index) => [key, index]));
+const noteOrder = new Intl.Collator("el-GR", { sensitivity: "base" });
+
+function artworkStem(key) {
+  const artwork = noteArtwork(key);
+  return artwork ? artwork.slice("notes/".length, -".webp".length) : key.replaceAll(" ", "-");
+}
 
 function hasFamily(product, family) {
-  return family.notes.some(key => product.guideNotes.has(key));
+  return [...product.guideNotes.keys()].some(key => family.stems.has(artworkStem(key)));
 }
 
 export function matchesSweetFamilies(product, selectedFamilies = new Set()) {
@@ -121,36 +103,61 @@ export function sweetFamilyOptions(products) {
   }));
 }
 
-export function sweetNoteOptions(products, selectedNotes = new Map()) {
+export function sweetNoteOptions(products, selectedNotes = new Map(), { familyId, limit = 4 } = {}) {
+  const capacity = Number.isInteger(limit) ? Math.max(0, limit) : 4;
+  if (!capacity || products.length < 2) return [];
+
   const options = new Map();
   products.forEach((product, index) => {
-    for (const key of product.guideNotes.keys()) {
-      if (selectedNotes.has(key) || !labels.has(key)) continue;
-      const matches = options.get(key) ?? [];
-      matches.push(index);
-      options.set(key, matches);
+    for (const [key, label] of product.guideNotes) {
+      if (selectedNotes.has(key)) continue;
+      const option = options.get(key) ?? { key, label, matches: [] };
+      option.matches.push(index);
+      options.set(key, option);
     }
   });
 
-  const ranked = [...options]
-    .filter(([, matches]) => matches.length < products.length)
-    .map(([key, matches]) => ({
-      key, label: labels.get(key), count: matches.length,
+  const context = selectedNotes.size === 0 ? families.find(family => family.id === familyId) : undefined;
+  const ranked = [...options.values()]
+    .filter(({ matches }) => matches.length < products.length)
+    .map(({ key, label, matches }) => ({
+      key, label, count: matches.length, stem: artworkStem(key),
       balance: Math.min(matches.length, products.length - matches.length),
       signature: matches.join(","),
-    }))
-    .sort((a, b) => b.balance - a.balance || noteRank.get(a.key) - noteRank.get(b.key));
-
-  // Two notes covering exactly the same products would offer the same choice.
-  const signatures = new Set();
-  const suggestions = [];
-  for (const { key, label, count, signature } of ranked) {
-    if (signatures.has(signature)) continue;
-    signatures.add(signature);
-    suggestions.push({ key, label, count });
-    if (suggestions.length === 3) break;
+    }));
+  function priority({ key, stem }) {
+    if (context?.id === "creamy" && key === "vanilla") return 2;
+    return Number(context?.stems.has(stem) ?? false);
   }
-  return suggestions;
+  ranked.sort((a, b) => priority(b) - priority(a) || b.balance - a.balance ||
+    b.count - a.count || noteOrder.compare(a.label, b.label) || a.key.localeCompare(b.key));
+
+  // Two notes covering exactly the same products offer the same choice.
+  const signatures = new Set();
+  const distinct = ranked.filter(({ signature }) => {
+    if (signatures.has(signature)) return false;
+    signatures.add(signature);
+    return true;
+  });
+
+  // After the first exact note, offer different directions before repeating
+  // one. Later choices can focus on the best splits within a small set.
+  const suggestions = new Set();
+  if (selectedNotes.size === 1) {
+    const represented = new Set();
+    for (const option of distinct) {
+      const family = families.find(({ id, stems }) => !represented.has(id) && stems.has(option.stem));
+      if (!family) continue;
+      represented.add(family.id);
+      suggestions.add(option);
+      if (suggestions.size >= capacity) break;
+    }
+  }
+  for (const option of distinct) {
+    if (suggestions.size >= capacity) break;
+    suggestions.add(option);
+  }
+  return [...suggestions].map(({ key, label, count }) => ({ key, label, count }));
 }
 
 export function sweetShortlist(products, { selectedFamilies = new Set(), selectedNotes = new Map(), limit = 3 } = {}) {
@@ -159,23 +166,26 @@ export function sweetShortlist(products, { selectedFamilies = new Set(), selecte
   const candidates = products
     .filter(product => matchesSweetFamilies(product, selectedFamilies) &&
       noteKeys.every(key => product.guideNotes.has(key)))
-    .map(product => ({
-      product,
-      signature: JSON.stringify([...product.guideNotes.keys()].sort()),
-      evidence: new Map(families.map(family => [
-        family.id, family.notes.filter(key => product.guideNotes.has(key)),
-      ])),
-    }))
+    .map(product => {
+      const subjects = [...product.guideNotes.keys()].map(key => [key, artworkStem(key)]);
+      return {
+        product,
+        signature: JSON.stringify([...new Set(subjects.map(([, stem]) => stem))].sort()),
+        evidence: new Map(families.map(family => [
+          family.id, subjects.filter(([, stem]) => family.stems.has(stem)).map(([key]) => key),
+        ])),
+      };
+    })
     .filter(({ product }) => product.guideNotes.size > 0);
 
   const shortlist = [];
   const pickedIds = new Set();
   const flavorSignatures = new Set();
 
-  function choose(familyId, allowSameNotes = false) {
+  function choose(familyId) {
     if (shortlist.length >= capacity) return false;
     const available = candidates.filter(({ product, signature, evidence }) => !pickedIds.has(product.id) &&
-      (allowSameNotes || !flavorSignatures.has(signature)) && (!familyId || evidence.get(familyId).length));
+      !flavorSignatures.has(signature) && (!familyId || evidence.get(familyId).length));
     const fallbackFamily = candidate => families.find(family => candidate.evidence.get(family.id).length)?.id;
     const relevance = candidate => candidate.evidence.get(familyId ?? fallbackFamily(candidate))?.length ?? 0;
     const isDessert = candidate => Number(candidate.product.profiles[0] === "dessert");
@@ -186,7 +196,7 @@ export function sweetShortlist(products, { selectedFamilies = new Set(), selecte
     const matchedFamily = familyId ?? fallbackFamily(best);
     const keys = new Set([...noteKeys, ...(evidence.get(matchedFamily) ?? []), ...product.guideNotes.keys()]);
     const reasonNotes = [...keys].slice(0, 2).map(key => ({
-      key, label: labels.get(key) ?? product.guideNotes.get(key),
+      key, label: product.guideNotes.get(key),
     }));
     const reason = `Έχει ${reasonNotes.map(({ label }) => label.toLocaleLowerCase("el-GR")).join(" και ")}.`;
     shortlist.push({ product, familyId: matchedFamily, reason, reasonNotes });
@@ -200,7 +210,6 @@ export function sweetShortlist(products, { selectedFamilies = new Set(), selecte
     : SWEET_FAMILIES;
   for (const { id } of relevantFamilies) choose(id);
   const preferredFamily = selectedFamilies.size === 1 ? relevantFamilies[0]?.id : undefined;
-  while (choose(preferredFamily)) { /* Prefer distinct blends. */ }
-  while (choose(preferredFamily, true)) { /* Fill with other available sizes if needed. */ }
+  while (choose(preferredFamily)) { /* Fill with distinct recipes only. */ }
   return shortlist;
 }

@@ -1,4 +1,4 @@
-import { noteArtwork } from "./note-art.js?v=guide-23";
+import { noteArtwork } from "./note-art.js?v=guide-24";
 import { cancelCartFlight, cancelCartFlights, flyFromCart, flyToCart } from "./cart-flight.js?v=guide-14";
 import { captureProfileTiles, flyProfileTiles, cancelProfileTileFlights } from "./profile-flight.js?v=guide-22";
 import { SWEET_FAMILIES, matchesSweetFamilies, sweetFamilyOptions, sweetNoteOptions, sweetShortlist } from "./sweet-guide.js?v=guide-23";

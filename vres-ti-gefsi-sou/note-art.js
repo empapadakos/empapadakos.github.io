@@ -21,6 +21,7 @@ const variants = new Map([
   ["καστανη ζαχαρη", "brown-sugar"],
   ["sugar general", "sugar"],
   ["κρεμα βαυαριασ", "bavarian-cream"],
+  ["custard cream", "cream"],
   ["μαρμελαδα μυρτιλο", "blueberry-jam"],
   ["σιροπι φραουλασ", "strawberry-syrup"],
   ["θαλασσινο αλατι", "salt"],

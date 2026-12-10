@@ -4,7 +4,10 @@ const families = [
     label: "Κρεμώδες",
     description: "Κρέμα, παγωτό, γιαούρτι",
     artwork: "notes/cream.webp",
-    notes: ["cream", "ice cream", "custard vanilla", "pudding", "yoghurt", "milk", "κρεμα βαυαριασ"],
+    notes: [
+      "cream", "ice cream", "custard vanilla", "custard cream", "pudding",
+      "yoghurt", "milk", "peanut butter", "κρεμα βαυαριασ",
+    ],
   },
   {
     id: "biscuit",
@@ -44,7 +47,8 @@ const labels = new Map(Object.entries({
   "ice cream": "Παγωτό",
   caramel: "Καραμέλα",
   chocolate: "Σοκολάτα",
-  "custard vanilla": "Κρέμα βανίλιας",
+  "custard vanilla": "Βανίλια Custard",
+  "custard cream": "Κρέμα Custard",
   blueberry: "Μύρτιλο",
   banana: "Μπανάνα",
   dough: "Ζύμη",

@@ -1,12 +1,13 @@
-import { noteArtwork } from "./note-art.js";
+import { noteArtwork } from "./note-art.js?v=guide-23";
 import { cancelCartFlight, cancelCartFlights, flyFromCart, flyToCart } from "./cart-flight.js?v=guide-14";
 import { captureProfileTiles, flyProfileTiles, cancelProfileTileFlights } from "./profile-flight.js?v=guide-22";
-import { SWEET_FAMILIES, matchesSweetFamilies, sweetFamilyOptions, sweetNoteOptions, sweetShortlist } from "./sweet-guide.js?v=guide-22";
+import { SWEET_FAMILIES, matchesSweetFamilies, sweetFamilyOptions, sweetNoteOptions, sweetShortlist } from "./sweet-guide.js?v=guide-23";
+import { createQuoteQueue, fetchCatalog } from "./catalog-client.js?v=guide-23";
 
 const elements = Object.fromEntries([
   "search-input", "search-form", "search-chips", "search-suggestions", "category-cards", "catalog-heading",
   "results-count", "catalog-grid", "catalog-state", "size-filter", "sort-filter",
-  "show-unpublished", "selection-button", "selection-count", "selection-dialog",
+  "selection-button", "selection-count", "selection-dialog",
   "selection-view", "selection-list", "clear-selection", "close-selection", "filter-reset", "start-checkout",
   "nicotine-view", "nicotine-heading", "nicotine-back", "nicotine-progress", "nicotine-product", "nicotine-options",
   "checkout-view", "checkout-heading", "checkout-back", "checkout-items", "checkout-status", "submit-checkout",
@@ -58,6 +59,11 @@ const flavorTerms = [
   ["cinnamon", "κανέλα"], ["tobacco", "καπνός", "καπνικό", "καπνικά"],
   ["mint", "μέντα"], ["ice", "πάγος"], ["yoghurt", "γιαούρτι"],
   ["almond", "αμύγδαλο"], ["pistachio", "φιστίκι"], ["walnut", "καρύδι"],
+  ["peanut butter", "φυστικοβούτυρο", "φιστικοβούτυρο"], ["dough", "ζύμη"],
+  ["butter caramel", "καραμέλα βουτύρου"], ["cereals", "δημητριακά"],
+  ["custard vanilla", "βανίλια Custard", "vanilla custard"],
+  ["custard cream", "κρέμα Custard", "cream custard"],
+  ["cake", "κέικ"], ["pudding", "πουτίγκα"], ["milk", "γάλα"],
 ];
 
 const flavorAliases = flavorTerms.map(group => group.map(normalize));
@@ -87,6 +93,13 @@ const PRODUCT_FEEDBACK_LABELS = {
 };
 const BASKET_REQUEST_KEY = "vres-ti-gefsi-sou:basket-request-v1";
 const BASKET_ENDPOINT = "https://dwzbpfjvgphhtnweugfg.supabase.co/functions/v1/flavor-basket";
+const QUOTE_LABELS = {
+  idle: "Έλεγχος τιμής…",
+  queued: "Έλεγχος τιμής…",
+  loading: "Έλεγχος τιμής…",
+  unavailable: "Μη διαθέσιμη τιμή",
+  error: "Η τιμή δεν φορτώθηκε",
+};
 const CHECKOUT_VIEWS = ["selection", "nicotine", "checkout", "basket"];
 const NICOTINE_STRENGTHS = [0, 1.5, 3, 4.5, 6, 7.5, 9, 12, 15, 18];
 const strengthLabel = new Intl.NumberFormat("el-GR", { maximumFractionDigits: 1 });
@@ -112,6 +125,18 @@ let searchSuggestions = [];
 let activeSuggestion = -1;
 let displayLimit = PAGE_SIZE;
 let loadState = "loading";
+const quoteQueue = createQuoteQueue(updateProductQuote);
+const quoteObserver = typeof IntersectionObserver === "function"
+  ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.target.isConnected) continue;
+      const product = catalogById.get(entry.target.dataset.productId);
+      if (!product) continue;
+      if (entry.isIntersecting) quoteQueue.enqueue(product);
+      else quoteQueue.unqueue(product);
+    }
+  }, { rootMargin: "160px 0px" })
+  : null;
 
 function normalize(value) {
   return String(value ?? "")
@@ -137,15 +162,9 @@ function searchIndex(product) {
   ].join(" "));
 }
 
-function readScope() {
-  return elements["show-unpublished"].checked
-    ? catalog
-    : catalog.filter(product => product.published);
-}
-
 function updateSearchVocabulary() {
   const flavors = new Map();
-  const products = readScope().map(product => {
+  const products = catalog.map(product => {
     for (const [key, label] of product.guideNotes) {
       if (flavors.has(key)) continue;
       const aliases = flavorAliases.find(group => group[0] === key) ?? [];
@@ -330,7 +349,7 @@ function node(tag, className, value) {
 function updateSizes() {
   const select = elements["size-filter"];
   const previous = select.value;
-  const sizes = [...new Set(readScope()
+  const sizes = [...new Set(catalog
     .map(product => product.bottleMl)
     .filter(size => size !== null))].sort((a, b) => a - b);
   select.replaceChildren(new Option("Όλες οι συσκευασίες", ""));
@@ -640,9 +659,68 @@ function updateProductSelect(button, product) {
   }
   button.classList.toggle("is-selected", selected);
   button.classList.toggle("is-removed", feedback === "removed");
+  button.disabled = product.quoteState !== "available";
   const units = selected ? ` · ${quantity} ${quantity === 1 ? "τεμάχιο" : "τεμάχια"}` : "";
   button.setAttribute("aria-label", `${label} · ${product.name}${units}. ${action}`);
   button.parentElement.querySelector(".product-remove").hidden = !selected;
+}
+
+function quoteRetryButton(product) {
+  const retry = node("button", "quote-retry", "Ξανά");
+  retry.type = "button";
+  retry.dataset.retryQuote = product.id;
+  retry.setAttribute("aria-label", `Δοκίμασε ξανά την τιμή για ${product.name}`);
+  return retry;
+}
+
+function updateProductPrice(container, product) {
+  const available = product.quoteState === "available";
+  const label = available ? money.format(product.price) : QUOTE_LABELS[product.quoteState];
+  const price = node("span", available ? "product-price-amount" : "product-price-status", label);
+  price.id = `product-price-${product.id}`;
+  container.replaceChildren(price);
+  if (product.bottleMl !== null) {
+    const volume = `${available ? "τα " : ""}${product.bottleMl} ml`;
+    container.append(" ", node("span", "product-volume", volume));
+  }
+  if (product.quoteState === "error") container.append(quoteRetryButton(product));
+}
+
+function productGridCard(id) {
+  return elements["catalog-grid"].querySelector(`[data-product-id="${CSS.escape(id)}"]`);
+}
+
+function focusProductCard(card) {
+  const target = card?.querySelector(".product-select:not(:disabled)") ?? card?.querySelector(".product-name");
+  target?.focus({ preventScroll: true });
+}
+
+function orderRenderedByPrice() {
+  if (!elements["sort-filter"].value.startsWith("price-")) return;
+  const grid = elements["catalog-grid"];
+  const cards = new Map([...grid.children].map(card => [card.dataset.productId, card]));
+  const ordered = matchingProducts(catalog).map(product => cards.get(product.id)).filter(Boolean);
+  const focused = document.activeElement;
+  for (const [index, card] of ordered.entries()) {
+    if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index]);
+  }
+  if (grid.contains(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
+}
+
+function updateProductQuote(product) {
+  if (catalogById.get(product.id) !== product) return;
+  const card = productGridCard(product.id);
+  if (card) {
+    const price = card.querySelector(".product-price");
+    const priceHadFocus = price.contains(document.activeElement);
+    updateProductPrice(price, product);
+    updateProductSelect(card.querySelector(".product-select"), product);
+    if (product.quoteState === "available") orderRenderedByPrice();
+    if (priceHadFocus) focusProductCard(card);
+  }
+  if (selectedQuantities.has(product.id) && checkoutView === "selection" && elements["selection-dialog"].open) {
+    renderSelection();
+  }
 }
 
 function clearProductFeedback(id) {
@@ -673,27 +751,21 @@ function productCard(product, index) {
   image.loading = index < 3 ? "eager" : "lazy";
   image.decoding = "async";
   const body = node("div", "product-body");
-  if (!product.published) {
-    const meta = node("div", "product-meta");
-    meta.append(node("span", "product-draft", "Μη δημοσιευμένο"));
-    body.append(meta);
-  }
-  body.append(node("h3", "product-name", product.name));
+  const heading = node("h3", "product-name", product.name);
+  heading.tabIndex = -1;
+  body.append(heading);
 
   if (product.flavors.length) {
     body.append(node("p", "product-flavors", product.flavors.join(" · ")));
   }
   const footer = node("div", "product-footer");
   const price = node("div", "product-price");
-  price.append(node("span", "product-price-amount", product.price === null ? "—" : money.format(product.price)));
-  if (product.bottleMl !== null) {
-    const volume = `${product.price === null ? "" : "τα "}${product.bottleMl} ml`;
-    price.append(" ", node("span", "product-volume", volume));
-  }
+  updateProductPrice(price, product);
   const actions = node("div", "product-actions");
   const select = node("button", "product-select");
   select.type = "button";
   select.dataset.selectProduct = product.id;
+  select.setAttribute("aria-describedby", `product-price-${product.id}`);
   const remove = node("button", "product-remove", "Αφαίρεση");
   remove.type = "button";
   remove.dataset.removeProduct = product.id;
@@ -710,7 +782,7 @@ function updateFilterControls() {
   const hasSearch = elements["search-input"].value.length > 0 || searchChips.size > 0;
   elements["filter-reset"].hidden = !(
     hasSearch || activeProfile !== "all" || elements["size-filter"].value !== "" ||
-    elements["sort-filter"].value !== "featured" || elements["show-unpublished"].checked
+    elements["sort-filter"].value !== "featured"
   );
 }
 
@@ -723,7 +795,7 @@ function renderCatalog({ append = false } = {}) {
   const state = elements["catalog-state"];
   const more = elements["load-more"];
   const resultCount = elements["results-count"];
-  const scope = readScope();
+  const scope = catalog;
 
   updateFilterControls();
   updateCategories(scope);
@@ -735,6 +807,8 @@ function renderCatalog({ append = false } = {}) {
   more.hidden = true;
 
   if (loadState !== "ready") {
+    quoteObserver?.disconnect();
+    quoteQueue.clearVisible();
     renderGuide(null);
     grid.replaceChildren();
     resultCount.textContent = "";
@@ -755,10 +829,24 @@ function renderCatalog({ append = false } = {}) {
   state.hidden = products.length > 0;
   state.textContent = products.length ? "" : "Δεν βρέθηκαν προϊόντα με αυτά τα φίλτρα.";
   const start = append ? grid.children.length : 0;
-  const cards = products.slice(start, displayLimit).map((product, index) => productCard(product, start + index));
-  if (append) grid.append(...cards);
-  else grid.replaceChildren(...cards);
+  const displayed = append ? new Set([...grid.children].map(card => card.dataset.productId)) : new Set();
+  const page = products.filter(product => !displayed.has(product.id)).slice(0, displayLimit - start);
+  const cards = page.map((product, index) => productCard(product, start + index));
+  if (append) {
+    grid.append(...cards);
+    orderRenderedByPrice();
+  } else {
+    quoteObserver?.disconnect();
+    quoteQueue.clearVisible();
+    grid.replaceChildren(...cards);
+  }
+  if (quoteObserver) {
+    for (const card of cards) quoteObserver.observe(card);
+  } else {
+    for (const product of page) quoteQueue.enqueue(product);
+  }
   more.hidden = displayLimit >= products.length;
+  return cards;
 }
 
 function resetPage() {
@@ -790,7 +878,6 @@ function resetFilters({ focusSearch = true } = {}) {
   sweetView = "questions";
   clearSearch();
   elements["sort-filter"].value = "featured";
-  elements["show-unpublished"].checked = false;
   updateSizes();
   updateSearchVocabulary();
   elements["size-filter"].value = "";
@@ -799,14 +886,14 @@ function resetFilters({ focusSearch = true } = {}) {
 }
 
 function showGuidedProduct(id) {
-  const index = matchingProducts(readScope()).findIndex(product => product.id === id);
+  const index = matchingProducts(catalog).findIndex(product => product.id === id);
   if (index < 0) return;
-  if (index >= displayLimit) {
-    displayLimit = Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE;
+  if (!productGridCard(id)) {
+    displayLimit = Math.max(displayLimit, Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE);
     renderCatalog();
   }
-  const card = elements["catalog-grid"].querySelector(`[data-product-id="${CSS.escape(id)}"]`);
-  card?.querySelector(".product-select")?.focus({ preventScroll: true });
+  const card = productGridCard(id);
+  focusProductCard(card);
   card?.scrollIntoView({ block: "center" });
 }
 
@@ -865,12 +952,27 @@ function updateSelectionCount() {
 function purchasableProducts() {
   return [...selectedQuantities].flatMap(([id, quantity]) => {
     const product = catalogById.get(id);
-    return product?.published && Number.isFinite(product.price) ? [{ ...product, quantity }] : [];
+    return product?.quoteState === "available" ? [{ ...product, quantity }] : [];
   });
 }
 
+function selectionQuotesReady() {
+  return loadState === "ready" && [...selectedQuantities.keys()].every(id => {
+    const state = catalogById.get(id)?.quoteState;
+    return state === "available" || state === "unavailable";
+  });
+}
+
+function requestSelectionQuotes() {
+  if (loadState !== "ready") return;
+  for (const id of selectedQuantities.keys()) {
+    const product = catalogById.get(id);
+    if (product) quoteQueue.enqueue(product, { priority: true });
+  }
+}
+
 function priceDetails(product, quantity) {
-  if (!Number.isFinite(product.price)) return ["Χωρίς τιμή"];
+  if (product.quoteState !== "available") return [QUOTE_LABELS[product.quoteState]];
   const unit = money.format(product.price);
   if (quantity === 1) return [unit];
   const subtotal = Math.round(product.price * 100) * quantity / 100;
@@ -879,9 +981,13 @@ function priceDetails(product, quantity) {
 
 function renderSelection() {
   const list = elements["selection-list"];
+  const previousFocus = document.activeElement;
+  const focusedRow = list.contains(previousFocus) ? previousFocus.closest("[data-selection-product]") : null;
   list.replaceChildren();
   elements["clear-selection"].hidden = selectedQuantities.size === 0;
-  const purchaseCount = purchasableProducts().reduce((total, product) => total + product.quantity, 0);
+  const purchaseCount = selectionQuotesReady()
+    ? purchasableProducts().reduce((total, product) => total + product.quantity, 0)
+    : 0;
   const start = elements["start-checkout"];
   start.hidden = purchaseCount === 0;
   start.textContent = purchaseCount === 1 ? "Θέλω να το αγοράσω" : `Θέλω να αγοράσω ${purchaseCount} προϊόντα`;
@@ -889,25 +995,35 @@ function renderSelection() {
     list.append(node("p", "selection-empty", "Δεν έχεις επιλέξει προϊόντα ακόμη."));
     return;
   }
+  if (loadState !== "ready") {
+    list.append(node("p", "selection-empty", "Οι επιλογές σου διατηρούνται. Θα εμφανιστούν όταν φορτώσει ο κατάλογος."));
+    return;
+  }
 
   for (const [id, quantity] of selectedQuantities) {
     const product = catalogById.get(id);
     if (!product) continue;
     const row = node(list.tagName === "UL" || list.tagName === "OL" ? "li" : "div", "selection-row");
+    row.dataset.selectionProduct = id;
     const item = node("div", "selection-item");
     const details = [
       `${quantity} τεμ.`,
       product.bottleMl === null ? null : `${product.bottleMl} ml`,
       ...priceDetails(product, quantity),
-      product.published ? null : "Μη δημοσιευμένο",
     ].filter(Boolean);
     item.append(node("strong", "", product.name), node("span", "", details.join(" · ")));
+    const retry = product.quoteState === "error" ? quoteRetryButton(product) : null;
+    if (retry) item.append(retry);
     const remove = node("button", "selection-remove", "Αφαίρεση");
     remove.type = "button";
     remove.dataset.removeProduct = id;
     remove.setAttribute("aria-label", `Αφαίρεση όλων των τεμαχίων του προϊόντος ${product.name}`);
     row.append(item, remove);
     list.append(row);
+    if (focusedRow?.dataset.selectionProduct === id) {
+      const restoreFocus = previousFocus.hasAttribute("data-retry-quote") ? retry ?? remove : remove;
+      restoreFocus.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -1068,19 +1184,41 @@ function clearCart() {
   updateSelection();
 }
 
+function catalogSnapshot(data) {
+  if (!Array.isArray(data)) throw new TypeError("Catalog must be an array");
+
+  const seen = new Set();
+  return data.map(row => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) throw new TypeError("Invalid catalog row");
+    const { id, sku, name, bottleMl, flavors, price = null, profiles, published } = row;
+    const validId = typeof id === "string" && /^[1-9]\d{0,19}$/.test(id) && !seen.has(id);
+    const validPrice = price === null || (Number.isFinite(price) && price >= 0);
+    const validVolume = bottleMl === null || (Number.isFinite(bottleMl) && bottleMl >= 0);
+    const validFlavors = Array.isArray(flavors) && flavors.every(flavor => typeof flavor === "string");
+    const validProfiles = Array.isArray(profiles) && profiles.every(profile =>
+      typeof profile === "string" && profile !== "all" && Object.hasOwn(profileLabels, profile));
+    if (!validId || typeof sku !== "string" || typeof name !== "string" || !name.trim() ||
+        published !== true || !validPrice || !validVolume || !validFlavors || !validProfiles) {
+      throw new TypeError("Invalid catalog product");
+    }
+
+    seen.add(id);
+    const product = {
+      id, sku, name, bottleMl, flavors, price: null, quoteState: "idle",
+      profiles: profiles.length ? [...new Set(profiles)] : ["other"],
+      published,
+    };
+    return { ...product, searchIndex: searchIndex(product), guideNotes: productNotes(flavors) };
+  });
+}
+
 async function loadCatalog() {
+  quoteQueue.reset();
   loadState = "loading";
   renderCatalog();
+  if (elements["selection-dialog"].open) renderSelection();
   try {
-    const response = await fetch(new URL("./data/catalog.json", import.meta.url));
-    if (!response.ok) throw new Error(`Catalog returned ${response.status}`);
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error("Catalog must be an array");
-    catalog = data.map(product => ({
-      ...product,
-      searchIndex: searchIndex(product),
-      guideNotes: productNotes(product.flavors),
-    }));
+    catalog = catalogSnapshot(await fetchCatalog());
     catalogById = new Map(catalog.map(product => [product.id, product]));
     selectedQuantities = new Map([...selectedQuantities].filter(([id]) => catalogById.has(id)));
     persistSelection();
@@ -1094,7 +1232,10 @@ async function loadCatalog() {
   }
   renderCatalog();
   renderSearchSuggestions();
-  if (elements["selection-dialog"].open) renderSelection();
+  if (elements["selection-dialog"].open) {
+    requestSelectionQuotes();
+    renderSelection();
+  }
 }
 
 elements["search-form"].addEventListener("submit", event => {
@@ -1216,20 +1357,24 @@ elements["guide-results"].addEventListener("click", event => {
 
 elements["size-filter"].addEventListener("change", resetPage);
 elements["sort-filter"].addEventListener("change", resetPage);
-elements["show-unpublished"].addEventListener("change", () => {
-  updateSizes();
-  updateSearchVocabulary();
-  resetPage();
-});
 elements["filter-reset"].addEventListener("click", resetFilters);
 elements["load-more"].addEventListener("click", () => {
-  const firstNewIndex = displayLimit;
   displayLimit += PAGE_SIZE;
-  renderCatalog({ append: true });
-  elements["catalog-grid"].children[firstNewIndex]?.querySelector(".product-select")?.focus();
+  const [firstNewCard] = renderCatalog({ append: true });
+  focusProductCard(firstNewCard);
+  firstNewCard?.scrollIntoView({ block: "nearest" });
 });
 
+function retryProductQuote(target) {
+  const retry = target.closest("[data-retry-quote]");
+  if (!retry) return false;
+  const product = catalogById.get(retry.dataset.retryQuote);
+  if (product && loadState === "ready") quoteQueue.enqueue(product, { priority: true, retry: true });
+  return true;
+}
+
 elements["catalog-grid"].addEventListener("click", event => {
+  if (retryProductQuote(event.target)) return;
   const action = event.target.closest("[data-select-product], .product-remove");
   if (!action) return;
   const card = action.closest(".product-card");
@@ -1237,6 +1382,7 @@ elements["catalog-grid"].addEventListener("click", event => {
   const product = catalogById.get(button.dataset.selectProduct);
   const quantity = selectedQuantities.get(product.id) ?? 0;
   const removing = action.classList.contains("product-remove");
+  if (!removing && product.quoteState !== "available") return;
 
   if (!removing && quantity === MAX_PRODUCT_QUANTITY) {
     showProductFeedback(product, "limit", ADDITION_FEEDBACK_MS);
@@ -1254,7 +1400,7 @@ elements["catalog-grid"].addEventListener("click", event => {
   }
 
   updateSelection();
-  if (removing) button.focus({ preventScroll: true });
+  if (removing) focusProductCard(card);
   const message = removing ? "Αφαιρέθηκε από το καλάθι." : "Προστέθηκε ένα τεμάχιο στο καλάθι.";
   announce(`${message} ${product.name}`);
   const image = card.querySelector(".product-image");
@@ -1263,6 +1409,7 @@ elements["catalog-grid"].addEventListener("click", event => {
 });
 
 elements["selection-button"].addEventListener("click", () => {
+  requestSelectionQuotes();
   renderSelection();
   elements["selection-dialog"].showModal();
   elements["close-selection"].focus();
@@ -1287,6 +1434,7 @@ elements["selection-dialog"].addEventListener("click", event => {
   else showSelectionList();
 });
 elements["selection-list"].addEventListener("click", event => {
+  if (retryProductQuote(event.target)) return;
   const remove = event.target.closest("[data-remove-product]");
   if (!remove) return;
   const buttons = [...elements["selection-list"].querySelectorAll("[data-remove-product]")];
@@ -1300,6 +1448,7 @@ elements["selection-list"].addEventListener("click", event => {
   announce("Το προϊόν αφαιρέθηκε από τις επιλογές σου.");
 });
 elements["start-checkout"].addEventListener("click", () => {
+  if (!selectionQuotesReady()) return;
   checkoutProducts = purchasableProducts();
   if (checkoutProducts.length > 0) showNicotineChoices(0);
 });

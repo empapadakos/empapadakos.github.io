@@ -115,6 +115,20 @@ a { color: inherit; text-decoration: none; }
 .navigation a { color: var(--muted); font-size: .84rem; font-weight: 600; }
 .navigation a:hover { color: var(--text); }
 
+.install-app {
+  justify-self: end;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #73548a;
+  border-radius: 9px;
+  background: #261b32;
+  color: var(--accent);
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.install-app:hover { background: #352344; }
+
 .selection-trigger {
   position: fixed;
   top: 50%;
@@ -1058,6 +1072,7 @@ dialog::backdrop { background: #0c0811c9; backdrop-filter: blur(4px); }
 
 @media (max-width: 360px) {
   .brand { font-size: .87rem; gap: 6px; }
+  .install-app { padding-inline: 9px; }
   .product-body { padding-inline: 6px; }
   .product-price { column-gap: 3px; }
   .product-price-amount { font-size: .875rem; }

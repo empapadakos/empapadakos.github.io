@@ -8,11 +8,14 @@
   <meta name="theme-color" content="#1c1e21">
   <title>VAPE EXPERTS · Ταμείο POS</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./assets-v3/styles.css?v=3">
-  <link rel="stylesheet" href="./assets-v2/history.css?v=3">
-  <script src="./assets-v2/api.js?v=3" defer></script>
-  <script src="./assets-v2/history.js?v=3" defer></script>
-  <script src="./assets-v3/app.js?v=3" defer></script>
+  <link rel="stylesheet" href="./assets-v4/styles.css?v=4">
+  <link rel="stylesheet" href="./assets-v4/history.css?v=4">
+  <link rel="stylesheet" href="./assets-v4/carts.css?v=4">
+  <script src="./assets-v4/api.js?v=4" defer></script>
+  <script src="./assets-v4/history.js?v=4" defer></script>
+  <script src="./assets-v4/carts.js?v=4" defer></script>
+  <script src="./assets-v4/seller.js?v=4" defer></script>
+  <script src="./assets-v4/app.js?v=4" defer></script>
 </head>
 <body>
   <main>
@@ -35,6 +38,7 @@
         <button class="dispatch-btn btn-phone" data-method="phone">📞 ΤΗΛΕΦΩΝΙΚΗ</button>
       </div>
       <aside class="dispatch-side" aria-label="Διαχείριση">
+        <div id="nea-queue-panel" tabindex="-1" aria-label="Εκκρεμή καλάθια"></div>
         <button type="button" class="history-link" id="open-history">Ιστορικό και στατιστικά</button>
       </aside>
     </section>
@@ -55,6 +59,7 @@
         <div id="roster-status"><span>Φόρτωση πωλητών…</span> <button type="button" id="reload-stats" hidden>Ανανέωση</button></div>
         <h2 class="title" id="today-title" hidden>ΣΗΜΕΡΑ</h2>
         <div id="seller-today"></div>
+        <div id="seller-recent" hidden></div>
         <button type="button" class="history-link" id="sale-history">Ιστορικό και στατιστικά</button>
       </section>
       <section class="column sale-column" aria-labelledby="type-label">
@@ -63,6 +68,10 @@
           <button type="button" class="btn-change-type" id="back-home">← ΕΠΙΣΤΡΟΦΗ ΣΤΗΝ ΑΡΧΙΚΗ</button>
         </header>
         <output id="display" class="display" aria-label="Ποσό πώλησης"></output>
+        <div id="split-fields" hidden>
+          <label>Μετρητά (€)<input id="split-cash" inputmode="decimal" autocomplete="off"></label>
+          <label>Κάρτα (€)<input id="split-card" inputmode="decimal" autocomplete="off"></label>
+        </div>
         <div id="sale-pad" class="numpad"></div>
         <div class="customer-choice box" role="group" aria-label="Στοιχεία πώλησης">
           <div id="tender-info" hidden>

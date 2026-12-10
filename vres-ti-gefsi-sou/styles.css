@@ -851,6 +851,7 @@ a { color: inherit; text-decoration: none; }
 .catalog-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
 
 .product-card {
+  --product-art-height: 128px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -862,10 +863,85 @@ a { color: inherit; text-decoration: none; }
 .product-image {
   display: block;
   width: 100%;
-  height: 128px;
+  height: var(--product-art-height);
   object-fit: cover;
   object-position: center 52%;
   background: radial-gradient(at 70% 40%, #513261, #24192c 75%);
+}
+.product-image[data-product-art="storefront"] {
+  object-fit: contain;
+  object-position: center;
+  padding: 4px 8px;
+  background: radial-gradient(ellipse at center, #fff 32%, #ece5f1 100%);
+}
+.product-art-composition {
+  --art-ambient: #452c4b;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: var(--product-art-height);
+  flex: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 65%, var(--art-ambient), #1b1422 73%);
+}
+.product-art-composition[data-art-profile="fruit"] { --art-ambient: #4a263d; }
+.product-art-composition[data-art-profile="dessert"] { --art-ambient: #493336; }
+.product-art-composition[data-art-profile="tobacco"] { --art-ambient: #4b3324; }
+.product-art-composition[data-art-profile="fresh"] { --art-ambient: #233d40; }
+.product-art-composition::after {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 -13px 22px #100c166b;
+  pointer-events: none;
+  content: "";
+}
+.product-art-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
+  opacity: .8;
+}
+.product-art-arrangement {
+  position: absolute;
+  inset: 0 3%;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+}
+.product-art-row {
+  --ingredient-height: calc(var(--product-art-height) * 1.06);
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+.product-art-arrangement.is-layered .product-art-row {
+  --ingredient-height: calc(var(--product-art-height) * .73);
+}
+.product-art-arrangement.is-layered .product-art-row:first-child { z-index: 1; }
+.product-art-arrangement.is-layered .product-art-row:nth-child(even) { transform: translateX(1.5%); }
+.product-art-ingredient {
+  display: block;
+  flex: 0 1 auto;
+  width: min(var(--ingredient-width), var(--ingredient-height));
+  min-width: 0;
+  aspect-ratio: 1;
+  margin-inline: -2%;
+  object-fit: cover;
+  mask-image: radial-gradient(ellipse closest-side at center, #000 56%, #000c 73%, #0005 89%, transparent 100%);
+}
+.product-art-ingredient:nth-child(odd):not(:only-child) { transform: translateY(3%); }
+.product-art-ingredient:nth-child(even) { transform: translateY(-3%); }
+.cart-flight-image.product-art-composition {
+  --product-art-height: var(--flight-size);
+  position: absolute;
+  width: var(--flight-size);
+  height: var(--flight-size);
 }
 .product-body { display: flex; flex: 1; flex-direction: column; padding: 15px; }
 .product-name { margin: 9px 0 6px; font-size: .94rem; font-weight: 700; line-height: 1.42; overflow-wrap: anywhere; }
@@ -1064,7 +1140,7 @@ dialog::backdrop { background: #0c0811c9; backdrop-filter: blur(4px); }
   .catalog { margin-top: 27px; }
   .catalog-header { align-items: start; flex-direction: column; gap: 11px; }
   .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .product-image { height: 97px; }
+  .product-card { --product-art-height: 97px; }
   .product-body { padding: 10px; }
   .product-name { font-size: .85rem; }
   .footer { margin-top: 32px; }

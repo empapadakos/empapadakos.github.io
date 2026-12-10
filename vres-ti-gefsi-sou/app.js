@@ -1,8 +1,9 @@
 import { noteArtwork } from "./note-art.js?v=guide-24";
-import { cancelCartFlight, cancelCartFlights, flyFromCart, flyToCart } from "./cart-flight.js?v=guide-14";
+import { cancelCartFlight, cancelCartFlights, flyFromCart, flyToCart } from "./cart-flight.js?v=guide-25";
 import { captureProfileTiles, flyProfileTiles, cancelProfileTileFlights } from "./profile-flight.js?v=guide-22";
 import { SWEET_FAMILIES, matchesSweetFamilies, sweetFamilyOptions, sweetNoteOptions, sweetShortlist } from "./sweet-guide.js?v=guide-23";
 import { createQuoteQueue, fetchCatalog } from "./catalog-client.js?v=guide-23";
+import { productScenes } from "./product-scenes.js?v=guide-25";
 
 const elements = Object.fromEntries([
   "search-input", "search-form", "search-chips", "search-suggestions", "category-cards", "catalog-heading",
@@ -93,6 +94,10 @@ const PRODUCT_FEEDBACK_LABELS = {
 };
 const BASKET_REQUEST_KEY = "vres-ti-gefsi-sou:basket-request-v1";
 const BASKET_ENDPOINT = "https://dwzbpfjvgphhtnweugfg.supabase.co/functions/v1/flavor-basket";
+const STOREFRONT_IMAGE_ORIGINS = new Set(["https://vapexperts.gr", "https://www.vapexperts.gr"]);
+const STOREFRONT_IMAGE_PATH = /^\/images\/(?:[A-Za-z0-9._~!$&'()+,;=@-]|%[A-Fa-f0-9]{2})+(?:\/(?:[A-Za-z0-9._~!$&'()+,;=@-]|%[A-Fa-f0-9]{2})+)*$/;
+const STOREFRONT_IMAGE_EXTENSION = /\.(?:avif|gif|jpe?g|png|webp)$/i;
+const UNSAFE_IMAGE_ENCODING = /%(?:[01][0-9a-f]|23|25|2e|2f|3f|5c|7f)/i;
 const QUOTE_LABELS = {
   idle: "Έλεγχος τιμής…",
   queued: "Έλεγχος τιμής…",
@@ -738,18 +743,84 @@ function showProductFeedback(product, kind, duration) {
   productFeedback.set(product.id, { kind, timer });
 }
 
+function productAsset(file) {
+  return new URL(`./assets/${file}`, import.meta.url).href;
+}
+
+function productArtworkImage(className, source, loading) {
+  const image = node("img", className);
+  image.alt = "";
+  image.loading = loading;
+  image.decoding = "async";
+  image.draggable = false;
+  image.referrerPolicy = "no-referrer";
+  image.src = source;
+  return image;
+}
+
+function productNoteComposition(files, profile, loading) {
+  const composition = node("div", "product-art product-art-composition");
+  composition.dataset.productArt = "notes";
+  composition.dataset.artProfile = profile;
+  composition.setAttribute("aria-hidden", "true");
+  const stage = productArtworkImage("product-art-stage", productAsset(`product-scenes/stage-${profile}.webp`), "lazy");
+  stage.addEventListener("error", () => { stage.hidden = true; }, { once: true });
+  const arrangement = node("div", "product-art-arrangement");
+  const rowCount = files.length > 4 ? Math.ceil(files.length / 5) : 1;
+  const perRow = Math.ceil(files.length / rowCount);
+  arrangement.classList.toggle("is-layered", rowCount > 1);
+  for (let index = 0; index < files.length; index += perRow) {
+    const row = node("div", "product-art-row");
+    const notes = files.slice(index, index + perRow);
+    row.style.setProperty("--ingredient-width", `${116 / notes.length}%`);
+    for (const file of notes) {
+      row.append(productArtworkImage("product-art-ingredient", productAsset(file), loading));
+    }
+    arrangement.append(row);
+  }
+  composition.append(stage, arrangement);
+  return composition;
+}
+
+function productArtwork(product, profile, index) {
+  const loading = index < 3 ? "eager" : "lazy";
+  const photo = (source, kind) => {
+    const image = productArtworkImage("product-image", source, loading);
+    image.dataset.productArt = kind;
+    return image;
+  };
+  if (Object.hasOwn(artworkByProduct, product.id)) {
+    return photo(productAsset(`${artworkByProduct[product.id]}.webp`), "custom");
+  }
+
+  const files = [...new Set([...product.guideNotes.keys()].map(noteArtwork).filter(Boolean))];
+  if (files.length === 0) {
+    const fallback = productAsset(`${profile}.webp`);
+    if (product.guideNotes.size > 0 || !product.productPhoto) return photo(fallback, "profile");
+    const image = photo(product.productPhoto, "storefront");
+    image.addEventListener("error", () => {
+      image.dataset.productArt = "profile";
+      image.src = fallback;
+    }, { once: true });
+    return image;
+  }
+
+  const stageProfile = product.profiles[0] ?? profile;
+  const compose = () => productNoteComposition(files, stageProfile, loading);
+  const key = files.map(file => file.slice("notes/".length, -".webp".length)).sort().join("+");
+  const scene = productScenes.get(key);
+  if (!scene) return compose();
+  const image = photo(productAsset(`product-scenes/${scene}.webp`), "scene");
+  image.addEventListener("error", () => image.replaceWith(compose()), { once: true });
+  return image;
+}
+
 function productCard(product, index) {
   const card = node("article", "product-card");
   card.dataset.productId = product.id;
   const profile = product.profiles.includes(activeProfile) ? activeProfile : product.profiles[0] ?? "other";
   card.dataset.profile = profile;
-
-  const image = node("img", "product-image");
-  const artwork = Object.hasOwn(artworkByProduct, product.id) ? artworkByProduct[product.id] : profile;
-  image.src = new URL(`./assets/${artwork}.webp`, import.meta.url).href;
-  image.alt = "";
-  image.loading = index < 3 ? "eager" : "lazy";
-  image.decoding = "async";
+  const artwork = productArtwork(product, profile, index);
   const body = node("div", "product-body");
   const heading = node("h3", "product-name", product.name);
   heading.tabIndex = -1;
@@ -774,7 +845,7 @@ function productCard(product, index) {
   updateProductSelect(select, product);
   footer.append(price, actions);
   body.append(footer);
-  card.append(image, body);
+  card.append(artwork, body);
   return card;
 }
 
@@ -1184,6 +1255,19 @@ function clearCart() {
   updateSelection();
 }
 
+function storefrontProductPhoto(value) {
+  if (typeof value !== "string" || !/^[!-~]{1,512}$/.test(value) || /[?#\\]/.test(value)) return null;
+  try {
+    const url = new URL(value);
+    if (url.href !== value || !STOREFRONT_IMAGE_ORIGINS.has(url.origin) || url.username || url.password ||
+        !STOREFRONT_IMAGE_PATH.test(url.pathname) || !STOREFRONT_IMAGE_EXTENSION.test(url.pathname) ||
+        UNSAFE_IMAGE_ENCODING.test(url.pathname)) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 function catalogSnapshot(data) {
   if (!Array.isArray(data)) throw new TypeError("Catalog must be an array");
 
@@ -1205,6 +1289,7 @@ function catalogSnapshot(data) {
     seen.add(id);
     const product = {
       id, sku, name, bottleMl, flavors, price: null, quoteState: "idle",
+      productPhoto: storefrontProductPhoto(row.productPhoto),
       profiles: profiles.length ? [...new Set(profiles)] : ["other"],
       published,
     };
@@ -1403,9 +1488,9 @@ elements["catalog-grid"].addEventListener("click", event => {
   if (removing) focusProductCard(card);
   const message = removing ? "Αφαιρέθηκε από το καλάθι." : "Προστέθηκε ένα τεμάχιο στο καλάθι.";
   announce(`${message} ${product.name}`);
-  const image = card.querySelector(".product-image");
+  const artwork = card.querySelector("[data-product-art]");
   const flyProduct = removing ? flyFromCart : flyToCart;
-  flyProduct(product.id, image, button, elements["selection-button"]);
+  flyProduct(product.id, artwork, button, elements["selection-button"]);
 });
 
 elements["selection-button"].addEventListener("click", () => {

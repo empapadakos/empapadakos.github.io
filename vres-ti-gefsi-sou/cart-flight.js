@@ -113,19 +113,38 @@ export function cancelCartFlights() {
   for (const id of flights.keys()) cancelCartFlight(id);
 }
 
-export function flyToCart(id, image, control, cart) {
-  flyCartProduct(id, image, control, cart, false);
+export function flyToCart(id, artwork, control, cart) {
+  flyCartProduct(id, artwork, control, cart, false);
 }
 
-export function flyFromCart(id, image, control, cart) {
-  flyCartProduct(id, image, control, cart, true);
+export function flyFromCart(id, artwork, control, cart) {
+  flyCartProduct(id, artwork, control, cart, true);
 }
 
-function flyCartProduct(id, image, control, cart, returning) {
+function flightArtwork(artwork) {
+  if (artwork.matches("img")) {
+    const image = document.createElement("img");
+    image.className = "cart-flight-image";
+    image.alt = "";
+    image.draggable = false;
+    image.referrerPolicy = artwork.referrerPolicy;
+    image.src = artwork.currentSrc || artwork.src;
+    return image;
+  }
+  const composition = artwork.cloneNode(true);
+  composition.classList.add("cart-flight-image");
+  for (const image of composition.querySelectorAll("img")) {
+    image.loading = "eager";
+    image.addEventListener("error", () => { image.hidden = true; }, { once: true });
+  }
+  return composition;
+}
+
+function flyCartProduct(id, artwork, control, cart, returning) {
   cancelCartFlight(id);
-  if (!image?.src || !cart.animate || reducedMotion.matches) return;
+  if (!artwork || !cart.animate || reducedMotion.matches) return;
   const viewport = document.documentElement;
-  const source = image.getBoundingClientRect();
+  const source = artwork.getBoundingClientRect();
   const cartBounds = cart.getBoundingClientRect();
   const cartPoint = center(cartBounds);
   if (cartBounds.width === 0 || cartBounds.height === 0 || cartPoint.x < 0 || cartPoint.x > viewport.clientWidth ||
@@ -149,11 +168,7 @@ function flyCartProduct(id, image, control, cart, returning) {
   document.body.append(layer);
 
   const animations = trailAnimations(layer, path);
-  const photo = document.createElement("img");
-  photo.className = "cart-flight-image";
-  photo.src = image.currentSrc || image.src;
-  photo.alt = "";
-  photo.draggable = false;
+  const photo = flightArtwork(artwork);
   layer.append(photo);
   const frames = Array.from({ length: 17 }, (_, index) => {
     const time = index / 16;

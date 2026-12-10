@@ -47,4 +47,17 @@ export const productScenes = new Map([
   ["strawberry+watermelon","strawberry--watermelon"],
   ["tobacco+vanilla","tobacco--vanilla"],
   ["tobacco+walnut","tobacco--walnut"],
+
+  ["banana+biscuit+chestnut+cream+madagascar-vanilla+tobacco","banana--biscuit--chestnut--cream--madagascar-vanilla--tobacco"],
+  ["banana+biscuit+rum+sugar","banana--biscuit--rum--sugar"],
+  ["belgian-vanilla+biscuit+coffee+madagascar-vanilla+tobacco","belgian-vanilla--biscuit--coffee--madagascar-vanilla--tobacco"],
+  ["biscuit+cinnamon","biscuit--cinnamon"],
+  ["biscuit+coconut+milk+tobacco+vanilla","biscuit--coconut--milk--tobacco--vanilla"],
+  ["blackberry+blueberry+ice+raspberry","blackberry--blueberry--ice--raspberry"],
+  ["blueberry+cherry+cranberry","blueberry--cherry--cranberry"],
+  ["butter-caramel+cigar","butter-caramel--cigar"],
+  ["chestnut+cream+mixed-nuts+tobacco+walnut","chestnut--cream--mixed-nuts--tobacco--walnut"],
+  ["guava+kiwi+passion-fruit","guava--kiwi--passion-fruit"],
+  ["honey+turkish-tobacco","honey--turkish-tobacco"],
+  ["kataifi+milk-chocolate+pistachio","kataifi--milk-chocolate--pistachio"],
 ]);

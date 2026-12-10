@@ -1,9 +1,9 @@
-import { noteArtwork } from "./note-art.js?v=guide-24";
+import { noteArtwork } from "./note-art.js?v=guide-26";
 import { cancelCartFlight, cancelCartFlights, flyFromCart, flyToCart } from "./cart-flight.js?v=guide-25";
 import { captureProfileTiles, flyProfileTiles, cancelProfileTileFlights } from "./profile-flight.js?v=guide-22";
 import { SWEET_FAMILIES, matchesSweetFamilies, sweetFamilyOptions, sweetNoteOptions, sweetShortlist } from "./sweet-guide.js?v=guide-23";
 import { createQuoteQueue, fetchCatalog } from "./catalog-client.js?v=guide-23";
-import { productScenes } from "./product-scenes.js?v=guide-25";
+import { productScenes } from "./product-scenes.js?v=guide-26";
 
 const elements = Object.fromEntries([
   "search-input", "search-form", "search-chips", "search-suggestions", "category-cards", "catalog-heading",
@@ -65,6 +65,16 @@ const flavorTerms = [
   ["custard vanilla", "βανίλια Custard", "vanilla custard"],
   ["custard cream", "κρέμα Custard", "cream custard"],
   ["cake", "κέικ"], ["pudding", "πουτίγκα"], ["milk", "γάλα"],
+  ["turkish tobacco", "καπνός Τουρκίας"], ["belgian vanilla", "βανίλια Βελγίου"],
+  ["havana cigar", "πούρο Αβάνας"], ["cardamom", "κάρδαμο"], ["brioche", "μπριός"],
+  ["lollipop", "γλειφιτζούρι"], ["sponge cake", "παντεσπάνι"],
+  ["white chocolate", "λευκή σοκολάτα"], ["chocolate sprinkles", "τρούφα ζαχαροπλαστικής"],
+  ["french vanilla", "γαλλική βανίλια"], ["blackcurrant", "μαύρο φραγκοστάφυλο"],
+  ["blue raspberry", "μπλε σμέουρο", "μπλε βατόμουρο"],
+  ["cream cheese", "τυρί κρέμα"], ["cocoa butter", "βούτυρο κακάο"],
+  ["strudel", "στρούντελ"], ["milk chocolate", "σοκολάτα γάλακτος"],
+  ["kataifi", "κανταΐφι"], ["pink lemonade", "ροζ λεμονάδα"],
+  ["blue bubble gum", "μπλε τσιχλόφουσκα"],
 ];
 
 const flavorAliases = flavorTerms.map(group => group.map(normalize));

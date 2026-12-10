@@ -203,6 +203,28 @@ const variants = new Map([
   ["ναργιλεσ", "hookah"],
   ["σανδαλοξυλο", "sandalwood"],
   ["πευκο", "pine"],
+
+  // Notes verified in the storefront product descriptions.
+  ["καπνοσ τουρκιασ", "turkish-tobacco"],
+  ["βανιλια βελγιου", "belgian-vanilla"],
+  ["πουρο αβανασ", "havana-cigar"],
+  ["καρδαμο", "cardamom"],
+  ["μπριοσ", "brioche"],
+  ["γλειφιτζουρι", "lollipop"],
+  ["παντεσπανι", "sponge-cake"],
+  ["λευκη σοκολατα", "white-chocolate"],
+  ["τρουφα ζαχαροπλαστικησ", "chocolate-sprinkles"],
+  ["γαλλικη βανιλια", "french-vanilla"],
+  ["μαυρο φραγκοσταφυλο", "blackcurrant"],
+  ["μπλε σμεουρο", "blue-raspberry"],
+  ["μπλε βατομουρο", "blue-raspberry"],
+  ["τυρι κρεμα", "cream-cheese"],
+  ["βουτυρο κακαο", "cocoa-butter"],
+  ["στρουντελ", "strudel"],
+  ["σοκολατα γαλακτοσ", "milk-chocolate"],
+  ["κανταιφι", "kataifi"],
+  ["ροζ λεμοναδα", "pink-lemonade"],
+  ["μπλε τσιχλοφουσκα", "blue-bubble-gum"],
 ]);
 
 for (const slug of variants.values()) artwork.add(slug);

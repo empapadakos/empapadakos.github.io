@@ -8,9 +8,11 @@
   <meta name="theme-color" content="#1c1e21">
   <title>VAPE EXPERTS · Ταμείο POS</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./api.js" defer></script>
-  <script src="./app.js" defer></script>
+  <link rel="stylesheet" href="./assets-v2/styles.css?v=2">
+  <link rel="stylesheet" href="./assets-v2/history.css?v=2">
+  <script src="./assets-v2/api.js?v=2" defer></script>
+  <script src="./assets-v2/history.js?v=2" defer></script>
+  <script src="./assets-v2/app.js?v=2" defer></script>
 </head>
 <body>
   <main>
@@ -31,6 +33,7 @@
         <button class="dispatch-btn btn-cash" data-method="cash">💵 ΜΕΤΡΗΤΑ</button>
         <button class="dispatch-btn btn-card" data-method="card">💳 ΚΑΡΤΑ</button>
         <button class="dispatch-btn btn-phone" data-method="phone">📞 ΤΗΛΕΦΩΝΙΚΗ</button>
+        <button type="button" class="history-link" id="open-history">Ιστορικό και στατιστικά</button>
       </div>
     </section>
 
@@ -50,6 +53,7 @@
         <div id="roster-status"><span>Φόρτωση πωλητών…</span> <button type="button" id="reload-stats" hidden>Ανανέωση</button></div>
         <h2 class="title" id="today-title" hidden>ΣΗΜΕΡΑ</h2>
         <div id="seller-today"></div>
+        <button type="button" class="history-link" id="sale-history">Ιστορικό και στατιστικά</button>
       </section>
       <section class="column sale-column" aria-labelledby="type-label">
         <header class="sale-head">
@@ -63,7 +67,10 @@
           <div class="change-row"><span id="change-caption">Ρέστα</span><strong class="change-value" id="change-value"></strong></div>
         </section>
         <p id="order-summary" class="box" hidden></p>
-        <div class="customer-label">👤 Άγνωστος πελάτης</div>
+        <div class="customer-choice" role="group" aria-labelledby="customer-title">
+          <span id="customer-title">Πελάτης</span>
+          <button type="button" class="btn-unknown" id="btn-unk" aria-pressed="false">👤 Άγνωστος πελάτης</button>
+        </div>
         <button type="button" id="reg-btn" class="btn-reg" disabled>ΚΑΤΑΧΩΡΗΣΗ</button>
       </section>
       <section class="column ranking-column" aria-labelledby="ranking-title">
@@ -92,6 +99,7 @@
         <button type="button" class="btn-reg" id="retry-sale">Έλεγχος και επανάληψη</button>
       </div>
     </section>
+    <section id="history-screen" class="screen" aria-label="Ιστορικό και στατιστικά" hidden></section>
     <div id="status" role="status" aria-live="polite" hidden></div>
   </main>
   <noscript>Ενεργοποιήστε τη JavaScript για να ανοίξει το ταμείο.</noscript>
